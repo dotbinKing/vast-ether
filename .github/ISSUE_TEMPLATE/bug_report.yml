@@ -1,0 +1,68 @@
+name: Bug report
+description: Something does not work as described.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Security problems must not be reported here** — use *Security → Report a vulnerability* instead.
+        Do not attach live malware. A hash, a harmless reproducer or a description is enough.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Settings → About, or `vether --version`.
+      placeholder: 1.0.0-beta.1
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: Build
+      options:
+        - Installer (setup.exe)
+        - Portable (.zip)
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: Windows 11 23H2 x64
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Import / loaders
+        - Disassembly / decompiler / graphs
+        - Capabilities / obfuscation / IOCs
+        - Vulnerability research / symbolic execution
+        - Dynamic analysis (isolated runs)
+        - Binary Diff
+        - Plugins / modules / extension sources
+        - Projects / CLI
+        - User interface
+        - Other
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Import …
+        2. Open …
+        3. …
+  - type: textarea
+    id: logs
+    attributes:
+      label: Diagnostics
+      description: Settings → Diagnostics → Copy, or the error text. Remove anything confidential.
+      render: text

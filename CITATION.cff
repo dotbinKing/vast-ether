@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+title: VAST ETHER
+message: If you use VAST ETHER in research, please cite it as below.
+type: software
+authors:
+  - family-names: Ciesielski
+    given-names: Marlon
+    alias: dotbinKing
+repository-code: https://github.com/dotbinKing/vast-ether
+url: https://github.com/dotbinKing/vast-ether
+abstract: >-
+  Offline-first desktop studio for reverse engineering and binary analysis:
+  PE/ELF loading, x86-64 disassembly and decompilation, capability and
+  obfuscation detection, vulnerability research with symbolic execution,
+  binary diffing and isolated dynamic analysis.
+keywords:
+  - reverse engineering
+  - binary analysis
+  - malware analysis
+  - symbolic execution
+  - deobfuscation
+license-url: https://polyformproject.org/licenses/noncommercial/1.0.0/
+version: 1.0.0-beta.1
+date-released: 2026-12-06

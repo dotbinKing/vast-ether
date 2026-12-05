@@ -1,0 +1,14 @@
+# M8 gap assessment — Enterprise research platform and ecosystem
+
+Baseline: v0.7.0-alpha.1. Assessed 2026-11-30.
+
+| Requirement | Existing | Missing | Plan |
+|---|---|---|---|
+| 8.1 Design tokens, themes, typography | `packages/theme-sdk` (tokens, theme packages, contrast checks), `docs/DESIGN_SYSTEM.md`, dark-first themes | Density setting, UI scale | `--ve-density` tokens and a scale setting in Settings → Appearance |
+| 8.1 Docking, tabs, palette, shortcuts | `packages/workspace` (dock groups, tabs, maximise, layout persistence), command palette, shortcuts | Detachable native windows, multi-monitor presets, named workspace presets | Tauri `WebviewWindow` per detached panel (`?detached=<panel>`), window geometry and monitor in presets, cross-window selection sync |
+| 8.1 Linked selection, onboarding, empty/error states | Shared store selection across disassembly, graph, hex, pseudocode, knowledge, findings; empty states; error boundaries; job progress | First-run onboarding, selection sync across windows | Onboarding tour panel; `BroadcastChannel` selection bus |
+| 8.2 Plugin SDK | `ve-module-api` (manifest, permissions, lifecycle, conformance) for built-in in-process modules | Out-of-process protocol, package format, signatures, trust, install/enable/update/remove, compatibility rejection, quotas, crash isolation, reference plugins, SDK template | New crate `ve-plugin` (`ve.plugin/1`, `.vplugin` packages, Ed25519), crate `ve-plugin-sdk`, reference plugins, `vether plugin …` tooling, Plugins panel |
+| 8.3 Bundles, reports, backups | `.vether` projects (schema 6, migrations), M5 finding reports (JSON/MD/HTML), M7 experiment bundles, knowledge export | Project bundles with privacy controls and optional encryption, project reports, backups with rotation, migration preview, recovery | `project.bundle_*`, `project.report`, `project.backups/restore`, `project.inspect` |
+| 8.4 Installer, signing, updater | NSIS installer, portable zip, SHA256SUMS | Code-signing hook, updater policy, crash diagnostics, encryption, enterprise policy, audit log, retention/export/deletion | Signing hook in the build script; signed update manifests (manual check only); opt-in local crash reports; policy file; hash-chained audit log; data inventory and deletion |
+| 8.5 Performance and quality | Graph virtualisation (viewport culling), trace pagination, job budgets, E2E suite | Frame-time budget checks, load tests, accessibility checks, threat model, release checklist | Playwright frame-time and axe checks; load test in the CLI tests; `THREAT_MODEL.md`, `RELEASE_CHECKLIST.md` |
+| 8.6 Documentation | README, ARCHITECTURE, API, module docs | User manual, developer handbook, plugin SDK guide, troubleshooting, support matrix, sample projects | `docs/USER_MANUAL.md`, `DEVELOPER_HANDBOOK.md`, `PLUGIN_SDK.md`, `TROUBLESHOOTING.md`, `SUPPORT_MATRIX.md`, `samples/` |

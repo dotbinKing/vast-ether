@@ -1,0 +1,39 @@
+name: Commercial licence or partnership
+description: Use VAST ETHER commercially, in a company, or talk about a partnership.
+labels: ["licensing"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        VAST ETHER is free for noncommercial use under the PolyForm Noncommercial License 1.0.0. Commercial use needs a separate licence from Marlon Ciesielski.
+        Share only what you are comfortable making public; we will continue privately.
+  - type: input
+    id: org
+    attributes:
+      label: Organisation
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Interest
+      multiple: true
+      options:
+        - Commercial licence for internal use
+        - Use in paid services
+        - Redistribution / OEM
+        - Custom modules or plugins
+        - Partnership
+    validations:
+      required: true
+  - type: input
+    id: seats
+    attributes:
+      label: Approximate number of users
+  - type: input
+    id: contact
+    attributes:
+      label: How can we reach you?
+      description: An e-mail address or another channel.
+    validations:
+      required: true
