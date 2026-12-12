@@ -1,15 +1,21 @@
 # Extension sources: publishing modules and plugins
 
-VAST ETHER installs **modules** (core functions such as binary formats) and
-**plugins** (further functions and looks) with one click from *sources*.
+VAST ETHER installs its core functions only. Optional **modules** (binary
+formats, kernel and debugger support) and **plugins** (further functions,
+workspaces and looks) come from *sources* and are chosen in
+*Modules & Plugins → Get extensions*.
 
 - The **native source** is the GitHub account **`dotbinKing`** of the VAST
   ETHER author. It is always listed and can be switched off, not removed.
 - Users add further sources in *Modules & Plugins → Sources*: another GitHub
   account, or an index at an `https://` address or in a local folder (offline
   mirror).
-- Sources are read only when the user clicks **Refresh** or **Install**. VAST
-  ETHER never goes online in the background.
+- Sources are read only when the user clicks **Refresh sources** or installs.
+  The only other time VAST ETHER goes online is the update check at start,
+  which can be switched off.
+- Users tick several extensions and install them with one confirmation. New
+  installations start **switched off**; *Activate* switches an extension on,
+  together with the installed modules it needs.
 
 ## Publishing on GitHub (recommended: one index repository)
 
@@ -69,7 +75,10 @@ and less reliable than the index.
       "sha256": "…",
       "size": 123456,
       "readme": "https://github.com/dotbinKing/vast-ether-extensions/raw/main/ve.plugin.ctf.md",
-      "platforms": ["windows", "linux"]
+      "platforms": ["windows", "linux"],
+      "dependencies": [
+        { "id": "ve.module.kernel-linux", "kind": "module", "version": ">=1.0.0", "optional": false, "purpose": "Linux kernels" }
+      ]
     }
   ]
 }
@@ -79,19 +88,28 @@ and less reliable than the index.
 - `download`: `https://` only for online indexes. In a local index it is a path
   relative to the index folder (it must stay inside it).
 - `sha256`: checked after the download. A mismatch stops the installation.
-- Categories in use: `functional`, `visual`, `format`, `ctf`, `language`.
+- `dependencies`: copied from the package's `[[dependencies]]` by
+  `vether plugin index` (VAST ETHER 1.0.0-beta.3 or newer). The catalog shows
+  them as *installs with* / *used by*; installing resolves them from the same
+  source.
+- Categories in use: `kernel`, `analysis`, `functional`, `visual`, `format`,
+  `ctf`, `language`.
 
 ## What happens on install
 
-1. Download (at most 64 MiB), then the SHA-256 check.
-2. The package's own checks: file hashes, digest, Ed25519 signature,
+1. The plan: the chosen extensions and every package they need on this
+   platform, with permissions and signers, confirmed once.
+2. Download (at most 64 MiB each), then the SHA-256 check.
+3. The package's own checks: file hashes, digest, Ed25519 signature,
    compatibility with this version, and an entry program for this platform.
-3. Trust:
+4. Trust:
    - Packages from the native source install without the "unsigned" question.
    - Other sources ask once, unless the package is signed by a trusted key.
    - Organisation policy (`plugins.allowed_signers`, `sources.*`) applies.
-4. Plugins ask for sensitive permissions (`filesystem_read`, `network`) as
+5. Plugins ask for sensitive permissions (`filesystem_read`, `network`) as
    usual. Modules and plugins run out of process, inside the OS sandbox.
+6. New installations start switched off (`enable: true` on `source.install`
+   switches them on); an update keeps the state of the installed version.
 
 ## Policy
 

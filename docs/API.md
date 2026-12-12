@@ -115,8 +115,10 @@ Nothing executes without `runtime.prepare` → `runtime.start` with the returned
 
 | Command | Payload → result |
 |---|---|
-| `runtime.providers` | `{}` → `{providers: [{info, status}]}` (kind, isolation, guest OS, formats, availability with reason) |
-| `runtime.config.get` / `runtime.config.set` | runtime settings (agents, images, runner dirs, Hyper-V VMs, PDB dirs, default policy); set is audited and re-registers providers |
+| `runtime.providers` | `{format?, network?}` → `{providers: [{info, status, backend, outer, inner}], ranking?: [{provider, score, recommended, reasons, layers}], preferred?}` (kind, isolation, guest OS, formats, availability with reason; `ranking` when `format` is given, strongest first) |
+| `runtime.backends` | `{}` → `{host_os, backends: [{id, label, family, summary, hosts, guests, hosts_inner, as_inner, homepage, enabled, detection: {host_supported, installed, ready, program, version, note, distributions}, configured, providers, inner_in, install?: {backend, summary, steps: [{purpose, program, args}], elevation, restart, license, homepage}, job?}], stacks, combinations: [{id, label}]}` |
+| `runtime.backend.install` | `{backend, confirm: true}` → `{started, backend}`; runs the shown official installation in the background (audited), progress in `runtime.backends` `job: {state: running\|done\|failed, started, finished?, exit_code, log, plan}` |
+| `runtime.config.get` / `runtime.config.set` | runtime settings (agents, images, runner dirs, backend switches, Hyper-V/QEMU/VirtualBox/VMware VMs, combinations, PDB dirs, default policy); set is audited and re-registers providers |
 | `runtime.policy.get` / `runtime.policy.set` | `{policy}`; set validates and is audited |
 | `runtime.prepare` | `{binary_id, provider, args?, env?, stdin_b64?\|stdin_text?, inputs?: [{name, data_b64}], policy?, collectors?: {coverage, api_calls?, etw, breakpoints?, hash_modules?, syscalls?, memory_dumps?: false \| {scope, max_region_bytes?, max_total_bytes?}}, seed?, library?: false \| {export?, call?: auto\|rundll32}}` → `{plan: {run_id, provider, sample, host_commands, policy, policy_digest, warnings}, consent: {nonce, plan_digest, statement, requires_trusted_ack, expires_in_s}}` |
 | `runtime.start` | `{run_id, consent: {nonce, accept, trusted_program?}}` → run summary |
@@ -269,6 +271,42 @@ See [PLUGIN_SDK.md](PLUGIN_SDK.md), [ADMIN_GUIDE.md](ADMIN_GUIDE.md) and [PROJEC
 | `project.inspect` | `{path}` → `{schema_version, current_schema, needs_migration, newer_than_supported, migrations, verify, note}` (read-only) |
 | `project.report` | `{format: md\|html\|json, path?}` → `{content}` or `{path}` |
 | `update.check` | `{source}` (file or `https://` URL of a signed `ve.update/1` manifest) → `{current, version, available, url, sha256, notes, signed_by}` |
+
+### Application updates and extension updates
+
+| Command | Params → result |
+|---|---|
+| `app.update.check` | `{startup?}` → `{current, latest, update_available, prerelease, published_at, name, notes, page, setup {name, size, url}, has_checksums, signed, installable_here, repository}` (GitHub releases of `dotbinKing/vast-ether`; with `startup` it honours `check_updates_on_start` and returns `{skipped, reason, offline?}` instead of failing) |
+| `app.update.download` | `{}` → `{started, version, asset}`; progress in `app.update.status` |
+| `app.update.status` | `{}` → `{last_check, download {state, version, asset, received, total, path, sha256, signed_by, error}, installable_here}` |
+| `app.update.install` | `{allow_unsigned?}` → `{launched, version, path}` (Windows: hashes the setup again, starts it; the app closes). Unsigned releases fail with `context.reason = "unsigned"` unless allowed |
+| `source.update_all` | `{allow_untrusted?}` → `{results: [{id, kind, ok, packages?, error?, reason?}]}` |
+| `source.install` | adds `dry_run`, `with_dependencies` (default true), `include_optional`, `grant`, `allow_key_change`, `enable` (default false: new installations start switched off) → `{installed, packages, plan, source, sha256, verified_hash}` |
+| `source.list` | entries carry `installed_version`, `update_available`, `enabled` (null when not installed) and `dependencies` |
+| `plugin.enable` / `modules.set_enabled` | also switch on the installed extensions the item needs → `also_enabled` |
+| `symbols.overlay.get` / `symbols.overlay.set` | `{binary_id}` / `{binary_id, id, source, symbols: [[addr, size, name, kind]], analyze?}` |
+
+### Kernel research (`kernel.*`, needs the Kernel Research Extension)
+
+Without the extension every `kernel.*` command except `kernel.status` fails with a message naming it.
+
+| Command | Params → result |
+|---|---|
+| `kernel.status` | `{}` → `{unlocked, plugin, dependencies, modules [{id, ready, problem, applies_here}], tools, environments, sessions, host_os}` |
+| `kernel.image.import` | `{path, pdb?}` → `{binary_id, platform, identity, symbols {symbols, source}, notes}` |
+| `kernel.symbols.list` / `add` / `apply` | `{}` / `{binary_id, path, force?}` / `{binary_id, frames, addresses, slide?}` |
+| `kernel.env.list` / `save` / `remove` | `{}` / `{environment}` or `{symbol_dirs}` / `{id}` |
+| `kernel.env.start` / `stop` / `console` / `snapshot` | `{id}` / `{id}` / `{id, from, detect?}` → `{text, next, crashes}` / `{id, action: save\|load\|list, name}` |
+| `kernel.debug.open` / `call` / `close` | `{env_id \| host+port, backend: gdb\|kd, target?}` → `{session_id, …}` / `{session_id, op, symbol?, address?, …}` / `{session_id}` |
+| `kernel.crash.import` / `list` | `{text \| path, source?, env_id?}` / `{}` → `{groups, crashes}` |
+| `kernel.instr.analyze` | `{platform, binary_id \| path \| text, goals}` → `{analysis, fragment}` or `{plans}` |
+| `kernel.build.start` / `status` | `{source_dir, engine, fragment, jobs, confirm?}` (without `confirm`: the plan) / `{job}` |
+| `kernel.trace.import` / `get` | `{path \| text, format, binary_id?, title?}` / `{record_id, from, limit, query?, coverage?}` |
+| `kernel.iface.scan` | `{binary_id, base_binary_id?, scan?}` → `{interfaces, count, by_reachability}` (remote first) |
+| `kernel.fuzz.config` / `start` / `status` / `stop` / `import` | syz-manager configuration, start (`confirm`), job status, stop, crash import from the work directory |
+| `kernel.memory.map` / `object` | `{session_id}` → `{mappings, modules}` / `{session_id, type, address}` → `{fields, size, source}` |
+| `kernel.report.build` | `{title, summary?}` → `{markdown, html, record_id}` |
+| `kernel.records` / `kernel.record.delete` | `{kind?}` / `{record_id}` |
 
 `diag.selftest` `{out?}` → `{passed, failed, skipped, os_version, steps: [{name, status, detail, ms}]}`. It runs the main workflows with temporary data and writes `selftest-*.json`/`.md` (default: `<config>/selftest`).
 

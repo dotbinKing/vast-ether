@@ -19,6 +19,10 @@ VAST ETHER is an offline-first reverse-engineering and research workbench for Wi
 3. The portable zip contains the same files and needs no installation.
 4. Check downloads against `SHA256SUMS`.
 
+**Extensions.** VAST ETHER installs its core functions only. Plugins and optional modules are chosen in *Modules & Plugins → Get extensions*: *Refresh sources* reads what the native source (`github.com/dotbinKing/vast-ether-extensions`) and your own sources offer — nothing is downloaded yet. Search or filter by kind and category, tick what you want and choose *Download & install*: one confirmation lists every package (including the modules a plugin needs), its permissions and who signed it. Installed extensions are **switched off** until you choose *Activate* (in the catalog, or with the switch under *Plugins* / *Modules*); activating a plugin also switches on the modules it needs. Tick *activate after installing* to skip that step.
+
+**Updates.** When the computer is online, VAST ETHER looks for a new release at start (*Settings → Check for updates at start*). The update button (next to the extension sources in *Modules & Plugins*, and *Help → Check for VAST ETHER Updates…*) shows the current and the new version with the release notes, downloads the new setup, checks its SHA-256 against the release's `SHA256SUMS` and the publisher signature, and starts it. The setup installs over the current version: projects, settings, extensions and keys are kept. An update without signature is installed only after you confirm it.
+
 After installing, *Settings → Self-test* checks the main workflows on your computer with temporary data.
 
 On first start, the Overview shows a five-step **welcome guide**: import, explore, findings, experiments, share. *Got it* hides it for good.
@@ -213,9 +217,42 @@ Terms: `api:`, `string:"…"`, `const:0x…`, `char:` (`nzxor`, `loop`, `tight-l
 3. Functions are matched by name, by masked instruction hash (addresses and constants do not count), by structure, along the call graph and finally by similarity.
 4. Click a changed function to see both versions side by side, aligned instruction by instruction: added lines green, removed lines red, lines whose operands changed amber.
 
+**Saving a patched binary.** After patching, *File → Save Patched Binary* (Ctrl+Alt+S, or the button in *Patches*) writes `<name>_patched.<ext>` — e.g. `target_patched.exe` — next to the original. *Save Patched Binary As…* lets you choose the place. The original file is never changed.
+
 ## 5. Dynamic analysis (isolated)
 
-The **Session Launcher** runs a sample only in an isolated provider: Docker, Podman, bubblewrap, WSL2, Hyper-V or an external VM runner, after a consent dialog that states the isolation level.
+The **Session Launcher** runs a sample only in an isolated provider, after a consent dialog that states the isolation level.
+
+### Isolation backends
+
+*Settings → Isolation…* or *Manage backends* in the launcher opens **Isolation Backends**. It has one card per technology:
+
+| Family | Backends | Boundary |
+|---|---|---|
+| Virtual machines | Hyper-V, QEMU, VirtualBox, VMware | separate kernel |
+| Containers | Docker, Podman | namespaces and cgroups on the host kernel |
+| Sandbox | bubblewrap | namespaces and a read-only system (Linux) |
+| Subsystem | WSL2 | shared lightweight VM (Windows) |
+
+Each card shows whether the software was found (with its version), what it is good for, and a switch:
+- **Switched off:** the backend is not checked and not offered anywhere.
+- **Configure:** add VMs (name or `.vmx`/VM name, clean snapshot, guest OS, agent address) or a disposable QEMU guest (kernel and initramfs from `tooling/runtime/build-qemu-guest.sh`, or a disk image that starts in `-snapshot` mode). The Docker/Podman image and the WSL2 distribution are set here too. Edits are saved with *Save* in the footer; switches apply at once.
+- **Install…:** missing software is installed on request through its official channel, never bundled with VAST ETHER and never from a third-party download. The dialog lists every command before anything runs (for example `winget install --id Oracle.VirtualBox`, `wsl.exe --install`, `Enable-WindowsOptionalFeature … Microsoft-Hyper-V-All` elevated, or `pkexec apt-get install bubblewrap`). Progress and the log appear on the card. Some installs need a restart or a sign-in afterwards; the card says so. VMware has no unattended installer on Linux, so its card links to the download page instead.
+
+**Combinations.** A Linux VM (QEMU, Hyper-V, VirtualBox, VMware) or WSL2 can hold a second boundary inside: bubblewrap, Docker or Podman runs inside the guest and starts the sample there. Escaping the inner sandbox still leaves the sample inside the VM. With WSL2 the inner sandbox also hides the Windows drives and the network. Combinations appear automatically for every Linux guest and every switched-on inner backend; the *Combinations* switch turns them all off. On Windows, the inner backends for WSL2 are installed inside the WSL distribution.
+
+### Choosing the isolation for a run
+
+The launcher's *Isolation* section starts on **Automatic**. It picks the strongest available option for the active binary's format and the policy's network setting, and shows why: the layers (for example *separate kernel (QEMU) inside namespaces + read-only system (bubblewrap)*), the reasons, and a strength meter. Ranking, strongest first:
+1. a VM with a sandbox inside;
+2. a VM alone (disposable guests and snapshot reverts rank higher);
+3. WSL2 with a sandbox inside, then a container;
+4. bubblewrap alone, then WSL2 alone.
+
+Local execution is never chosen automatically. Every option stays selectable. Unavailable ones show the reason (not installed, no VM configured, wrong guest OS for this format).
+
+![Isolation backends](screenshots/m12-01-isolation.png)
+![Automatic choice in the launcher](screenshots/m12-02-launcher.png)
 
 **Heap analysis** (launcher option, module *Heap Analysis (dynamic)*) records every allocation and free, with return values: `malloc`/`calloc`/`realloc`/`free`, `RtlAllocateHeap`/`RtlFreeHeap`/`RtlReAllocateHeap`, and C++ `new`/`delete`. The *Heap* panel then shows:
 - double frees and invalid frees;
@@ -267,22 +304,23 @@ Experiments run on worker processes or on remotes you register (*Remotes*).
 
 ## 10. Modules, plugins and sources
 
-*Modules & Plugins* (plug icon) has three tabs.
+*Modules & Plugins* (plug icon) has four tabs: *Plugins* and *Modules* (what is installed, each with a switch), *Get extensions* (what the sources offer) and *Sources*.
 
 **Modules** are the core functions:
 - They are grouped into binary formats, architectures, analysis and dynamic analysis.
 - Each module has a switch.
 - Built-in modules are always listed.
-- Installable format modules add file formats. **Mach-O** and **raw code / shellcode** come with VAST ETHER.
+- Installable format modules add file formats, e.g. **Mach-O** and **raw code / shellcode** from the native source.
 
-**Plugins** add functions or looks:
+**Plugins** add functions or looks. None is installed with VAST ETHER; the native source offers among others:
 - **IOC extractor**: URLs, domains, IPs, e-mail, Tor addresses, paths, named pipes, registry keys, hashes, Bitcoin/Ethereum/Monero wallets and user agents; common benign infrastructure is marked. Saves CSV, JSON and a STIX 2.1 bundle.
 - **Disassembler export**: your functions, renames and comments as scripts for IDA Pro, Ghidra, Binary Ninja and rizin/radare2, and as an x64dbg database — rebased automatically.
 - **CTF helper**: finds flags (plain, Base64, hex, ROT13, reversed, single-byte XOR) and rebuilds character checks and stack strings.
 - **Neon theme pack**: two extra themes.
-- **Entropy** and **API risk** plugins.
+- **Entropy** and **API risk** reference plugins.
+- The **Kernel Research Extension** (section 10a).
 
-Built-in plugins are installed automatically and can be switched off but not removed.
+Plugins that earlier versions installed automatically stay installed after an update and can now be removed.
 
 **Sources** install modules and plugins with one click:
 - The native source is the GitHub account **dotbinKing**.
@@ -306,11 +344,36 @@ Plugin management:
 
 A plugin that fails three times in a row is switched off automatically. To write plugins, see [PLUGIN_SDK.md](PLUGIN_SDK.md).
 
+## 10a. Kernel Research (optional extension)
+
+The **Kernel Research workspace** comes with the **VAST ETHER – Kernel Research Extension**. Choose it in *Modules & Plugins → Get extensions*; the install dialog lists the modules it needs (Linux kernels, Windows kernels, GDB debugging and, on Windows, KD debugging) with their permissions and signers, and installs them in one go. Then *Activate* it (the modules are switched on with it). Afterwards the workspace appears in the activity bar (circuit icon) and as *Open Kernel Research Workspace* in the command palette. Removing a module the extension needs is refused while the extension is installed.
+
+**Overview.** Status of the extension, its modules and the tools on this computer (QEMU, Docker/Podman, kd.exe), counts of the research records, and the workflow.
+- *Images & symbols*: import a bzImage (decompressed; symbols recovered from kallsyms), a vmlinux, a kernel module, a Windows driver or ntoskrnl.exe. Add symbols from System.map, `/proc/kallsyms`, a vmlinux with symbols or a PDB; they are named into the binary and the analysis runs again with them. Symbol folders are searched for matching PDBs and vmlinux files.
+- *Environments*: test kernels in virtual machines only. A **QEMU** environment is started by VAST ETHER without network (unless you choose QEMU user networking), with a disposable disk and the GDB stub on 127.0.0.1; *stop at reset* lets you attach before the kernel boots. Snapshots are saved and loaded through QEMU's monitor. **Hyper-V, VirtualBox and VMware** VMs are reverted to their clean snapshot and debugged over KDNET or a serial pipe. The console is shown live; crash and sanitizer reports on it are added to *Crashes* automatically.
+- *Instrumentation*: which of KASAN, KCSAN, KMSAN, UBSAN, lockdep, KCOV, KFENCE, kmemleak and KGDB a kernel was built with (from its embedded configuration, a `.config`, or its symbols), and a configuration fragment for the ones you choose, with conflicts (e.g. KASAN with KMSAN) checked. *Build in a container* builds the instrumented kernel from a source tree with Docker or Podman without network; every command is shown before it runs. For Windows: Driver Verifier, kernel debugging and ETW commands for the test VM.
+
+**Interface Explorer.** The attack surface of a kernel image, module or driver: socket protocols, packet handlers, netfilter hooks, file and device operations, ioctls, sysfs/procfs, Windows IRP dispatch routines and IOCTL codes with the device's access rules. Each interface is classified by reachability — *remote*, *guest*, *adjacent*, *local*, *physical*, *privileged* — and authentication; **interfaces reachable from the network before authentication come first**, so likely remote attack paths are visible without going through everything else. Filter by reachability, switch to the graph (trust boundary → interface → handler), and open any handler in the control flow graph or disassembly. *Reaches* counts the functions a handler can call.
+
+**Crash Analyzer.** Paste or import kernel logs, oopses, KASAN/KCSAN/KMSAN/UBSAN/lockdep reports, syzkaller reports, `!analyze -v` output or Windows kernel dumps. Reports are grouped by signature, rated (critical/high/medium/low) and marked *remote* when a network-reachable entry point is on the stack. Every frame opens in the disassembly, the CFG or the hex view of the matching binary.
+
+**Debugger.** Attach to a running environment (GDB remote: QEMU gdbstub or KGDB) or to KD (`net:…`, `com:…`, `dump:<path>` on Windows). Registers and stack frames are named with the kernel's symbols. Breakpoints and watchpoints by symbol or address, continue, break, step, and *Record path*, which single-steps and stores the path for the Path Traveller.
+
+**Trace & Path Traveller.** Recorded paths, ftrace (function, function_graph), KCOV/rawcover PCs and ETW traces (tracerpt CSV). Step forward and backward, over calls, or jump with the slider; the current event is followed in the CFG, disassembly, pseudocode or hex view. *Coverage on CFG* highlights every block the trace touched.
+
+**Memory Explorer.** With a debug session: the guest's page mappings with their kernel regions, the loaded modules, and kernel objects decoded with their type layout from BTF, DWARF or PDB (e.g. `task_struct` at `init_task`). Pointers are followable.
+
+**Fuzzing.** A syz-manager configuration from a QEMU environment, focused on network-reachable paths (TUN packet injection) or all syscalls; start and stop syz-manager (its web page stays on 127.0.0.1), and import its crashes with reproducers.
+
+**Reports.** A Markdown or HTML report with the environments and their exact command lines, image hashes, instrumentation, the network-reachable attack surface, crash groups with stacks and reproducers, traces and debug sessions.
+
+All results are research records saved with the project. Backends that are not available on this computer (for example KD on Linux) are marked as such.
+
 ## 11. Data and privacy
 
 *Settings → Data & Privacy* shows:
 - **Policy**: the defaults, or your organisation's managed policy and its source.
-- **Network statement**: VAST ETHER connects to nothing unless you add a remote, check for updates, or grant a plugin network access. There is no telemetry.
+- **Network statement**: VAST ETHER connects to nothing unless you add a remote, check for updates (at start, switchable), refresh extension sources, or grant a plugin network access. There is no telemetry.
 - **Crash reports**: opt-in, local only, no project data.
 - **Stored data** by category, with sizes; *Export my data…* (tokens excluded) and per-category delete.
 - **Audit log**: installs, grants, remotes, exports, imports, deletions. Its hash chain shows *chain intact*, or where it was changed.

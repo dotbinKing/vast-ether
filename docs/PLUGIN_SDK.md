@@ -6,7 +6,7 @@ Plugins add analysis to VAST ETHER. A plugin is a **separate program**, written 
 |---|---|
 | Host: manifest, packages, signatures, registry, runner, conformance | `crates/ve-plugin` |
 | Rust SDK | `crates/ve-plugin-sdk` |
-| Reference plugins | `plugins/ve-plugin-reference` (Rust, byte entropy), `plugins/python-api-risk` (Python, no SDK) |
+| Reference plugins | `plugins/ve-plugin-reference` (Rust, byte entropy), `plugins/python-api-risk` (Python, no SDK); installed copies of the guide, template and Python example are in `plugin-sdk\` of the installation folder |
 | Template | `plugins/template-rust` |
 | Tools | `vether plugin keygen`, `vether plugin pack`, `vether plugin check`, `vether plugin inspect` |
 | UI | **Plugins** panel (activity bar → plug icon) |
@@ -54,7 +54,7 @@ fn main() {
 id = "com.example.size"            # dotted lower-case segments, unique
 name = "Function size"
 version = "0.1.0"                  # semantic version of the plugin
-api = "1.0"                        # plugin protocol it targets (major.minor)
+api = "1.1"                        # plugin protocol it targets (major.minor)
 host = ">=0.8.0"                   # optional: required VAST ETHER version
 description = "What it does and what it needs."
 publisher = "Example Ltd"
@@ -71,11 +71,26 @@ any = ["python3", "plugin.py"]     # fallback for every platform
 [limits]
 timeout_ms = 10000                 # 1 … 120000 per call
 memory_mb = 256                    # 16 … 4096
+
+[contributes]                      # API 1.1, optional
+workspaces = ["kernel"]            # unlocks a workspace (currently: kernel)
+
+[[dependencies]]                   # API 1.1, optional, repeatable
+id = "ve.module.kernel-linux"      # plugin or module id
+kind = "module"                    # optional; plugin or module (looked up in both)
+version = ">=1.0.0"                # semver requirement
+optional = false                   # optional dependencies are offered, not forced
+platforms = ["windows"]            # optional: only needed on these OSes
+purpose = "Linux kernel images"    # shown in the install dialog
 ```
 
 Unknown fields are rejected, so a typo cannot silently change the meaning of a manifest.
 
-**Compatibility.** The host implements protocol **1.0**. A plugin is accepted if its `api` major equals 1 and its minor is at most 0. If it declares `host`, the requirement must match the VAST ETHER release, pre-release labels ignored. Every hook must be one the host offers, and there must be an entry for the current OS. Otherwise installation is refused with the reason, for example “needs plugin API 1.3; this host implements 1.0 (update VAST ETHER)”. A plugin that becomes incompatible after a host update stays installed but cannot run, and the panel says why.
+**Dependencies.** Installing from a source resolves `[[dependencies]]` first (depth ≤ 6), and the user confirms the whole plan — every package, its permissions and its signer — once. A module another installed plugin depends on cannot be removed. `plugin.list` / `module.list` report each dependency's state (`ok`, `missing`, `incompatible_version`, `disabled`).
+
+**Signed updates.** A package installed with a signature is updated only by a package signed with the same key, unless the user explicitly allows a key change.
+
+**Compatibility.** The host implements protocol **1.1**. A plugin is accepted if its `api` major equals 1 and its minor is at most 1 (1.0 plugins keep working). If it declares `host`, the requirement must match the VAST ETHER release, pre-release labels ignored. Every hook must be one the host offers, and there must be an entry for the current OS. Otherwise installation is refused with the reason, for example “needs plugin API 1.3; this host implements 1.0 (update VAST ETHER)”. A plugin that becomes incompatible after a host update stays installed but cannot run, and the panel says why.
 
 ## 3. Permissions
 
@@ -120,6 +135,22 @@ One request on **stdin**, one reply on **stdout** (one line of JSON; earlier lin
  "functions": [{"name": "…", "address": "0x…", "size": 57}],   // project_read (≤ 20000)
  "imports": [{"library": "KERNEL32.dll", "name": "CreateFileW"}]}  // project_read
 ```
+
+### Sessions (API 1.1)
+
+Hooks in the session group (`debug.session`) run one long-lived process instead of one process per call. The host writes one JSON line per request and reads one line per reply:
+
+```
+→ {"schema": "ve.plugin/1", "method": "session.open", "hook": "debug.session", "granted": [...], "input": {...}}
+← {"ok": {...}}                                  // the session is open
+→ {"method": "session.call", "id": 1, "input": {"op": "regs"}}
+← {"id": 1, "ok": {"registers": [...]}}
+→ {"method": "session.close"}
+```
+
+The process is killed when the session is closed or the host exits. In Rust, `ve_plugin_sdk::serve(id, version, hooks, handler, open)` with a `SessionHandler` does the framing.
+
+Kernel hooks (API 1.1): `kernel.command` (plugin; the extension's own operations), `kernel.platform` (module; one `op` per call, e.g. `identify`, `symbols`, `interfaces`, `crash.parse`) and `debug.session` (module; a debugger session).
 
 ### Output
 

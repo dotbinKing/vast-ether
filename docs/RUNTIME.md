@@ -18,6 +18,7 @@ the agent starts the target.
           ├─ Docker / Podman (Linux ELF)
           ├─ Bubblewrap namespace sandbox (Linux host)
           ├─ WSL2 (Windows host, Linux ELF)
+          ├─ Stacks "outer+inner": Linux VM / WSL2 + bubblewrap / Docker / Podman
           └─ Local execution — NO isolation, programs you trust
                                                      │ ve.agent/1 (JSON lines)
                                     ┌────────────────▼───────────────┐
@@ -179,14 +180,28 @@ Runtime errors carry `context.runtime`:
 
 A terminal status is published only after the trace is sealed and, if configured, the session is torn down.
 
+## Isolation backends (`ve-runtime::isolation`)
+
+`Backend` is the catalog the UI works from: `hyperv`, `qemu`, `virtualbox`, `vmware`, `docker`, `podman`, `bubblewrap`, `wsl2`. Each has a family (`vm`, `container`, `sandbox`, `subsystem`), the hosts it runs on, the guest systems it supports, and whether it can hold an inner sandbox (`hosts_inner`: Linux VMs and WSL2) or be one (`as_inner`: bubblewrap, Docker, Podman).
+
+* **Detection** (`detect`) runs the backend's version command (`qemu-system-x86_64 --version`, `VBoxManage --version`, `vmrun`, `docker version`, `bwrap --version`, `wsl.exe --status`, `Get-WindowsOptionalFeature` for Hyper-V) with a 6 s timeout. Nothing is started.
+* **Switches** (`runtime.backends.<id>`, all `true` by default): providers of a switched-off backend are not registered, so they are neither probed nor offered. Runner TOML files are matched to a backend through their `backend` key or their commands.
+* **Installation** (`install_plan`) only uses official channels: winget package ids on Windows (`SoftwareFreedomConservancy.QEMU`, `Oracle.VirtualBox`, `VMware.WorkstationPro`, `Docker.DockerDesktop`, `RedHat.Podman`), `wsl.exe --install --distribution Ubuntu --no-launch`, the elevated Windows feature for Hyper-V, `pkexec` with apt/dnf/zypper/pacman on Linux, Homebrew on macOS. On Windows, bubblewrap/Docker/Podman are installed inside the WSL distribution (`wsl_inner_install_plan`). `runtime.backend.install` requires `confirm: true`, runs in the background and is audited (`backend.install`, `backend.installed`).
+* **Ranking** (`rank`) scores every available candidate for a format and network setting: VM 60, container 40, namespace sandbox 25, WSL2 20; an inner sandbox adds 15 (22 inside WSL2, where it also hides the Windows drives); disposable guests and snapshot reverts add 5; with the network allowed, VMs are preferred further. Local execution scores −100 and is never recommended. Each entry carries the reasons and the layers shown in the launcher.
+* **Probe memo** (`ProbeMemo`): probes of VM providers are cached for 5 s, so the stacks built on them do not boot the same checks again.
+
+### Stacked providers
+
+`StackedProvider` (id `outer+inner`, e.g. `qemu:lab+bubblewrap`) wraps a Linux-guest provider. After the outer session's `hello`, the host sends `nest {sandbox, image?, network, cpus, memory_mb, max_processes}`. The guest agent starts a second `ve-agent` inside the sandbox with the same builders the host providers use (`ve_runtime_protocol::sandbox::{bwrap_args, container_args}`: no network unless allowed, read-only system, private `/tmp`, limits, no capabilities), greets it, replies with the inner `hello`, and from then on relays bytes between the host and the inner agent. Everything after that (network probe, transfer, launch, events) happens in the inner sandbox. The plan lists the in-guest command as *inside the guest: …*; the session environment names the inner sandbox (`details.inner_sandbox`). Serial channels can lose bytes while the guest boots, so the host repeats `hello` until the guest answers before it sends `nest`. A missing inner tool is reported as an error, not a hang.
+
 ## Setting up providers
 
 Configuration lives in `settings.json` under `runtime` (`runtime.config.get` / `runtime.config.set`). Runner TOML files are read from `<config>/runtime/vm-runners/` and from `runner_dirs`.
 
 * **Docker / Podman:** set `docker_image` / `podman_image` to a local image with the glibc runtime your samples need. Images are never pulled. `tooling/runtime/make-test-image.sh` builds the minimal test image `vast-ether/runtime-test:1`. The Linux agent binary is bind-mounted read-only.
-* **QEMU (disposable Linux VM):** run `tooling/runtime/build-qemu-guest.sh <vmlinuz> <ve-agent> <out>`, then copy `tooling/runtime/vm-runners/qemu-linux.toml` into the runner directory and set `kernel`, `initrd`, `image_id` and `accel`. Each run boots a pristine initramfs with no disk and no NIC. The agent is reached over the guest's second serial port, which the host sees as a Unix socket.
-* **VirtualBox (Windows guest):** see `tooling/runtime/vm-runners/virtualbox-windows.toml.example`. Install `ve-agent.exe --listen-tcp …` in the guest, take a `clean` snapshot, and reach the agent over a channel-only internal NIC or port forward. The analysis NIC is detached under `network = none`.
-* **Hyper-V:** add `{ "vm": "...", "snapshot": "clean" }` to `runtime.hyperv`. The guest runs `ve-agent.exe --listen-hvsock <service-id>` at boot (default id in `hyperv::DEFAULT_SERVICE_ID`). On the host, register the service id once under `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Virtualization\GuestCommunicationServices\<id>`. The user must be in *Hyper-V Administrators*.
+* **QEMU (disposable Linux VM):** run `tooling/runtime/build-qemu-guest.sh <vmlinuz> <ve-agent> <out>` (includes bubblewrap for combinations; `BWRAP=none` leaves it out) and add the guest in *Isolation Backends → QEMU → Configure* (`runtime.qemu: [{name, kernel, initrd | disk, accel, guest_os, agent_port}]`). A disk image starts with `-snapshot` and reaches the agent over TCP. A runner TOML (`tooling/runtime/vm-runners/qemu-linux.toml`, keys `kernel`, `initrd`, `image_id`, `accel`) still works. Each run boots a pristine initramfs with no disk and no NIC. The agent is reached over the guest's second serial port, which the host sees as a Unix socket.
+* **VirtualBox / VMware:** add the VM in *Isolation Backends* (`runtime.virtualbox` / `runtime.vmware`: `{vm, snapshot, guest_os, agent_address, nic}`). VirtualBox detaches `nic1` before the start; VMware disconnects the analysis NIC of the running VM (`network_off_running`) and stops the VM if that fails. For hand-written runners see `tooling/runtime/vm-runners/virtualbox-windows.toml.example`. Install `ve-agent.exe --listen-tcp …` in the guest, take a `clean` snapshot, and reach the agent over a channel-only internal NIC or port forward. The analysis NIC is detached under `network = none`.
+* **Hyper-V:** add `{ "vm": "...", "snapshot": "clean", "guest_os": "windows" }` to `runtime.hyperv`. Linux guests (`guest_os: "linux"`, `agent_address`) reach the agent over TCP on the internal switch `VAST-ETHER-Agent`, which stays connected while the other adapters are removed. The guest runs `ve-agent.exe --listen-hvsock <service-id>` at boot (default id in `hyperv::DEFAULT_SERVICE_ID`). On the host, register the service id once under `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Virtualization\GuestCommunicationServices\<id>`. The user must be in *Hyper-V Administrators*.
 * **WSL2:** set `wsl_distro`. The Linux agent runs as root inside `unshare --pid --fork --net`. WSL shares one VM between distributions and mounts the host drives, so its isolation is weak and it is labeled that way.
 * **Local execution** (`local-debug`): always listed. The launcher enables host execution for it, and the consent dialog warns that the program runs on this computer without isolation and with network access; the run starts only after both checkboxes are confirmed. The network canary cannot be enforced on the host, so a reachable canary is recorded as an accepted warning on the run (and in the audit trail) instead of blocking it. All isolated providers still fail closed.
 
