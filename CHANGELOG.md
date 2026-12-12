@@ -1,6 +1,59 @@
 # Changelog
 
-## 1.0.0-beta.1 — 2026-12-06
+## 1.0.0-beta.3 — 2026-12-12
+
+### Changed — lean installation, extensions on demand
+- **VAST ETHER installs its core functions only.** The CTF, IOC, export and reference plugins, the theme pack and the Mach-O and raw-code modules are no longer installed with the application; they are offered by the native source `github.com/dotbinKing/vast-ether-extensions` together with the Kernel Research Extension. Copies installed by earlier versions stay installed and can now be removed.
+- **Get extensions** (Modules & Plugins): refresh the sources, see what the native source and your own sources offer (search, plugins/modules, categories, what each installs with and is used by), choose several, and install them with one confirmation that lists every package, permission and signer.
+- **Installed extensions start switched off.** Activate them in the catalog or under Plugins / Modules; activating a plugin switches on the modules it needs. *Activate after installing* is available for those who prefer it.
+- The installation folder holds the plugin SDK (`plugin-sdk\`: guide, Rust template, Python example) and the self-test's reference plugin (`selftest\`), which is not installed for use.
+
+### Added — Kernel Research Extension (optional)
+- **VAST ETHER – Kernel Research Extension** (`ve.plugin.kernel-research`): an installable plugin that unlocks the **Kernel Research workspace** (activity bar, *Open Kernel Research Workspace*). Not part of the installer; installed from the native source together with its modules:
+  - `ve.module.kernel-linux` — bzImage/vmlinux/.ko: decompression (zstd, xz, lzma, gzip, lz4), symbols from kallsyms, `__ksymtab`, System.map or ELF, BTF (also split BTF of modules), IKCONFIG, DWARF types and lines, crash parsing, interface inventory, x86-64 memory layout.
+  - `ve.module.kernel-windows` — drivers and ntoskrnl: dispatch routines, IOCTL codes, device SDDL audience, NDIS/WFP/WSK use, PDB symbols and types, bug checks, `!analyze -v`, kernel dump headers, Driver Verifier/KDNET/ETW plans.
+  - `ve.module.debug-gdb` — GDB remote (QEMU gdbstub, KGDB): hardware/software breakpoints and watchpoints, registers, memory, stacks, threads, stepping, path recording.
+  - `ve.module.debug-kd` (Windows) — KD/WinDbg through `kd.exe`: KDNET, serial pipe and crash dumps.
+- **Workspace panels:** Overview (status, environments, images & symbols, instrumentation), Interface Explorer, Crash Analyzer, Debugger, Trace & Path Traveller, Memory Explorer, Fuzzing (syzkaller), Reports.
+- **Interface Explorer:** operation tables, protocol handlers, netfilter hooks, ioctls, sysfs/procfs, Windows IRP dispatch and IOCTL codes, classified by reachability (remote, guest, adjacent, local, physical, privileged) and authentication; network-reachable pre-authentication entry points are listed first, with a graph view and the number of functions each handler reaches.
+- **Test environments:** QEMU started by VAST ETHER (no network unless chosen, disposable disk, GDB stub on 127.0.0.1, stop at reset, snapshots over QMP), Hyper-V, VirtualBox and VMware VMs with KDNET or serial debugging. Containers are used only for helper work (an instrumented kernel build, `--network none`), never as a kernel test system.
+- **Instrumentation:** KASAN, KCSAN, KMSAN, UBSAN, lockdep, KCOV, KFENCE, kmemleak, KGDB detected from the kernel's configuration or symbols; configuration fragments with conflicts checked; Driver Verifier and ETW plans for Windows.
+- **Crash Analyzer:** kernel logs, oopses, sanitizer reports, syzkaller reports and Windows dumps; grouped by signature, rated, and marked when a network-reachable entry point is on the stack; console output of running environments is scanned automatically.
+- **Path Traveller:** recorded debugger paths, ftrace (function, function_graph), KCOV/rawcover PCs and ETW traces; step forward/backward and over calls, follow in the CFG, disassembly, pseudocode or hex, coverage on the CFG.
+- **Seamless navigation:** every frame, handler, register and trace event opens in the disassembly, the control flow graph, the hex view or the Path Traveller of the matching binary; all results are project records (`ve.kernel/1`) saved with the project.
+- **Reports** in Markdown and HTML with environment, command lines, hashes, instrumentation, attack surface, crash groups, traces and sessions.
+
+### Added — plugin API 1.1
+- Manifest `[[dependencies]]` (id, version requirement, optional, platforms, purpose) with dependency resolution on install: one confirmation lists every package, permission and signer. A module that a plugin needs cannot be removed.
+- `contributes.workspaces`, hooks `kernel.command`, `kernel.platform` and `debug.session`, persistent sessions (`session.open`/`session.call`/`session.close`, SDK `serve`).
+- Signed-update continuity: a signed package is updated only by a package of the same key (unless explicitly allowed).
+- Overlay symbols (`symbols.overlay.get|set`): symbols from another file named into a binary and kept with the project.
+- `vether plugin sign-file` (signs `SHA256SUMS` for releases); `vether plugin index` lists dependencies.
+
+### Added — updates
+- **Update button** next to the extension sources and *Check for VAST ETHER Updates…*: checks `github.com/dotbinKing/vast-ether/releases` at start when online (switch in Settings), downloads the new setup, verifies its SHA-256 against `SHA256SUMS` (and the publisher signature when present) and installs it over the current version. Projects, settings and extensions stay untouched.
+- **Update all** for installed extensions from their sources.
+
+### Added — patching
+- **Save Patched Binary** (*File → Save Patched Binary*, Ctrl+Alt+S) writes `<name>_patched.<ext>` next to the original; *Save Patched Binary As…* chooses the place.
+
+## 1.0.0-beta.2 — 2026-12-06
+
+### Added — isolation backends for dynamic analysis
+- **Isolation Backends** panel (*Settings → Isolation…*, *Manage backends* in the launcher): one card each for Hyper-V, QEMU, VirtualBox, VMware, Docker, Podman, bubblewrap and WSL2 with detection and version, a switch, configuration and status. Switched-off backends are neither checked nor offered. Commands `runtime.backends` and `runtime.backend.install`.
+- **One-click installation** of missing virtualization software through official channels only (winget, `wsl --install`, the Hyper-V Windows feature, pkexec with apt/dnf/zypper/pacman, Homebrew). Every command is shown before anything runs; progress and the log appear on the card; audited. Nothing is bundled.
+- **Combinations:** a Linux VM (QEMU, Hyper-V, VirtualBox, VMware) or WSL2 with bubblewrap, Docker or Podman inside (`StackedProvider`, protocol op `nest`). Two independent boundaries; verified with a QEMU VM plus bubblewrap, and bubblewrap or Docker inside an outer agent.
+- **Automatic choice** in the Session Launcher: ranks every available option for the binary's format and the network policy, recommends the strongest (VM with sandbox inside first), and shows layers, reasons and a strength meter. Local execution is never chosen automatically; every option stays selectable.
+- VMs from the UI: QEMU guests (kernel + initramfs, or a disk image in `-snapshot` mode), VirtualBox and VMware VMs (snapshot revert, NIC detached), Hyper-V Linux guests over the internal agent switch.
+- The QEMU guest builder includes bubblewrap by default.
+
+### Added
+- The official publisher key of the native source (dotbinKing, key id `47769a0b7b49abaf`) is built in: packages it signs show *trusted key* without trusting the key by hand.
+
+### Changed
+- Binary Diff: the function list uses the full width until a function is opened.
+
+## 1.0.0-beta.1 — 2026-12-05
 
 First public beta. VAST ETHER is now licensed under the **PolyForm Noncommercial License 1.0.0**: free for noncommercial use; commercial use needs a separate license from Marlon Ciesielski.
 
