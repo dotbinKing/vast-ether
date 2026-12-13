@@ -281,14 +281,14 @@ Example: `plugins/ve-theme-pack/`.
 
 **Animated themes (plugin API 1.2).** A theme can switch on a background that
 VAST ETHER draws itself behind the panels; the theme only chooses it, so it
-stays data. The background may bend around the mouse pointer, but nothing
-follows the pointer as a light and nothing happens on clicks:
+stays data. The backgrounds move on their own: they do not react to the mouse
+pointer (1.0.1+), and nothing happens on clicks:
 
 | token | values |
 |---|---|
-| `effect.ambient` | `none`, `nebula`, `flames`, `fog`; GPU shaders `plasma` (flowing dark matter with energy veins, bent around the pointer) and `hellfire` (flowing lava in black crust, heat from below, rising sparks and ash, bent around the pointer); scene `crow` (grey dusk, bare trees in fog, a crow that now and then opens its eyes or leans forward, falling black feathers) |
+| `effect.ambient` | `none`, `nebula`, `flames`, `fog`; GPU shaders `plasma` (flowing dark matter with energy veins), `hellfire` (flowing lava in black crust, heat from below, rising sparks and ash) and `matrix` (1.0.1+: a slow fall down an endless shaft of fine green code); scene `crow` (grey dusk, bare trees in fog, a crow that now and then opens its eyes or leans forward, falling black feathers) |
 | `effect.particles` | `none`, `sparks`, `embers`, `feathers`, `dust`, `ash` (behind the panels) |
-| `effect.border` | `none`, `glow` (breathing panel borders), `flow` (a band of light runs around every panel) |
+| `effect.border` | `none`, `glow` (breathing panel borders), `flow` (a band of light runs around every panel), `rain` (1.0.1+: streams of light fall down the panel edges, the side bar and the title and status bars) |
 | `effect.density` | 0–1 |
 | `effect.speed` | 0–2 |
 | `effect.backdrop` | blur of the background behind the panels, 0–40px (default 9px) |
