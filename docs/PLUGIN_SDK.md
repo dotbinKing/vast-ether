@@ -276,8 +276,33 @@ themes = ["themes/one.json", "themes/two.json"]
 The themes (`vast-ether.theme/1`) appear in *Settings → Appearance* while the
 plugin is switched on. Themes may use translucent colours (`#rrggbbaa`), the
 glass blur `effect.blur` (0–40px), the signal strength `effect.glow` (0–1) and
-the background lights `color.bg.aura1` / `color.bg.aura2`. Example:
-`plugins/ve-theme-pack/`.
+the background lights `color.bg.aura1` / `color.bg.aura2` / `color.bg.aura3`.
+Example: `plugins/ve-theme-pack/`.
+
+**Animated themes (plugin API 1.2).** A theme can switch on a background that
+VAST ETHER draws itself behind the panels; the theme only chooses it, so it
+stays data. The background may bend around the mouse pointer, but nothing
+follows the pointer as a light and nothing happens on clicks:
+
+| token | values |
+|---|---|
+| `effect.ambient` | `none`, `nebula`, `flames`, `fog`; GPU shaders `plasma` (flowing dark matter with energy veins, bent around the pointer) and `hellfire` (flowing lava in black crust, heat from below, rising sparks and ash, bent around the pointer); scene `crow` (grey dusk, bare trees in fog, a crow that now and then opens its eyes or leans forward, falling black feathers) |
+| `effect.particles` | `none`, `sparks`, `embers`, `feathers`, `dust`, `ash` (behind the panels) |
+| `effect.border` | `none`, `glow` (breathing panel borders), `flow` (a band of light runs around every panel) |
+| `effect.density` | 0–1 |
+| `effect.speed` | 0–2 |
+| `effect.backdrop` | blur of the background behind the panels, 0–40px (default 9px) |
+| `effect.window` | `none`, `acrylic`, `mica`: the window itself becomes transparent and Windows blurs the desktop behind it (Windows 10 1809+ / Windows 11; elsewhere ignored) |
+| `color.effect.1` … `color.effect.3` | colours of the effects |
+| `effect.pointer` | accepted for older themes; no effect |
+
+Use translucent surfaces (`color.bg.surface` with alpha) so the background
+shows through. Users can switch the animation off; with reduced motion it
+stands still. Examples: `plugins/ve-theme-anti-matter/`,
+`plugins/ve-theme-bytes-from-hell/`, `plugins/ve-theme-gray-crow/`,
+`plugins/ve-theme-crystal-clear/` (`api = "1.2"`, so older versions of VAST
+ETHER ask for an update instead of ignoring the effects). A theme may also
+carry a one-line `description`.
 
 **Any language.** The entry can start an interpreter: `["python3",
 "plugin.py"]`, `["node", "plugin.js"]`, … The plugin is offered once the

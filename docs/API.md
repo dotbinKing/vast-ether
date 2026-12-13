@@ -13,7 +13,7 @@ The command list is a closed enum (`CommandName`, 80 commands) mirrored in `pack
 | `core.info` | → version, module API, platform, offline/telemetry flags, command list |
 | `modules.list` | → modules with manifest, state, granted/denied permissions |
 | `modules.set_enabled` | `{id, enabled}` |
-| `settings.get` / `settings.set` | `{patch}` validated partial update (`theme`, `linear_sweep`, `embed_binaries`, `ui_scale`, `analysis_timeout_s`, …) |
+| `settings.get` / `settings.set` | `{patch}` validated partial update (`theme`, `theme_effects`, `linear_sweep`, `embed_binaries`, `ui_scale`, `analysis_timeout_s`, …) |
 | `themes.list` / `themes.install` / `themes.remove` | `{path}` / `{id}` |
 | `workspace.get_state` / `workspace.save_state` | `{key}` / `{key, value}` (≤ 2 MiB) |
 | `events.poll` | → `{events: EventEnvelope[], dropped, jobs}` |
@@ -116,8 +116,10 @@ Nothing executes without `runtime.prepare` → `runtime.start` with the returned
 | Command | Payload → result |
 |---|---|
 | `runtime.providers` | `{format?, network?}` → `{providers: [{info, status, backend, outer, inner}], ranking?: [{provider, score, recommended, reasons, layers}], preferred?}` (kind, isolation, guest OS, formats, availability with reason; `ranking` when `format` is given, strongest first) |
-| `runtime.backends` | `{}` → `{host_os, backends: [{id, label, family, summary, hosts, guests, hosts_inner, as_inner, homepage, enabled, detection: {host_supported, installed, ready, program, version, note, distributions}, configured, providers, inner_in, install?: {backend, summary, steps: [{purpose, program, args}], elevation, restart, license, homepage}, job?}], stacks, combinations: [{id, label}]}` |
-| `runtime.backend.install` | `{backend, confirm: true}` → `{started, backend}`; runs the shown official installation in the background (audited), progress in `runtime.backends` `job: {state: running\|done\|failed, started, finished?, exit_code, log, plan}` |
+| `runtime.backends` | `{}` → `{host_os, backends: [{id (`windows-sandbox`, `hyperv`, `qemu`, `virtualbox`, `vmware`, `docker`, `podman`, `bubblewrap`, `wsl2`), label, family, summary, hosts, guests, hosts_inner, as_inner, homepage, enabled, detection: {host_supported, installed, ready, program, version, note, distributions}, configured, providers, inner_in, install?: {backend, summary, steps: [{purpose, program, args}], elevation, restart, license, homepage}, job?}], stacks, combinations: [{id, label}]}` |
+| `runtime.backend.install` | `{backend, confirm: true}` → `{started, backend}`; checks that the plan's programs exist (winget, wsl.exe, …), then runs the shown official installation in the background (audited). Progress in `runtime.backends` `job: {state: running\|done\|failed\|cancelled, started, finished?, exit_code, log, plan, phase, progress (0..1 or null), steps: [{purpose, state: pending\|running\|done\|failed\|skipped}], hint?, restart_required}`; exit code 3010 counts as success with restart. The plan has `download` (approximate size) |
+| `runtime.backend.cancel` | `{backend}` → `{cancelled}`; stops the installer process VAST ETHER started (audited) |
+| `runtime.host.check` | `{}` → `{os, system, admin, status: ok\|warn\|fail, checks: [{id, label, status: ok\|warn\|fail\|unknown, detail, fix}], checked_at}`: Windows edition, hardware virtualization, administrator rights, winget, WSL, free disk space, memory (Linux: KVM, rights, disk). Read-only |
 | `runtime.config.get` / `runtime.config.set` | runtime settings (agents, images, runner dirs, backend switches, Hyper-V/QEMU/VirtualBox/VMware VMs, combinations, PDB dirs, default policy); set is audited and re-registers providers |
 | `runtime.policy.get` / `runtime.policy.set` | `{policy}`; set validates and is audited |
 | `runtime.prepare` | `{binary_id, provider, args?, env?, stdin_b64?\|stdin_text?, inputs?: [{name, data_b64}], policy?, collectors?: {coverage, api_calls?, etw, breakpoints?, hash_modules?, syscalls?, memory_dumps?: false \| {scope, max_region_bytes?, max_total_bytes?}}, seed?, library?: false \| {export?, call?: auto\|rundll32}}` → `{plan: {run_id, provider, sample, host_commands, policy, policy_digest, warnings}, consent: {nonce, plan_digest, statement, requires_trusted_ack, expires_in_s}}` |

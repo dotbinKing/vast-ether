@@ -4,7 +4,13 @@
 
 Architecture, module contracts, UI-independent core with CLI, ELF64/PE64 loading, x86-64 disassembly, functions, basic blocks, CFG, call graph, xrefs, research data, `.vether` format, docking UI, themes, offline operation. M2 optimised its memory use (sorted tables, code bitmaps).
 
-## 1.0 — Public beta (current: v1.0.0-beta.1)
+## Next — VAST ETHER Pro
+
+VAST ETHER Pro for teams and enterprises: licences per seat bought in the app, regular official Pro plugins, a project cloud and an exploit finder. VAST ETHER (Free) stays free for non-commercial use.
+
+## 1.0 — VAST ETHER Free (released: v1.0.0, 2026-12-13)
+
+The first stable release. On top of the betas below: 32-bit PE/ELF end to end, Windows programs in Windows Sandbox, isolation installs that explain what they need and show their progress, visible loading in every panel, every theme besides Obsidian and Light as a signed extension, plugin API 1.2 — see the [release notes](releases/v1.0.0.md).
 
 | Item | Status |
 |---|---|
@@ -17,6 +23,7 @@ Architecture, module contracts, UI-independent core with CLI, ELF64/PE64 loading
 | Isolation backends: switches, detection, one-click official installation, VM + sandbox combinations, automatic choice | ✅ (beta.2; QEMU + bubblewrap run verified on Linux; Windows backends pending hardware test) |
 | Kernel Research Extension: workspace, Linux/Windows kernel modules, GDB/KD debugging, environments, interfaces (remote first), crashes, Path Traveller, syzkaller, reports | ✅ (beta.3; Linux path verified with Ubuntu 6.8 + QEMU; KD, Hyper-V/VirtualBox/VMware kernel debugging pending hardware test) |
 | In-app updates from GitHub releases; plugin API 1.1 (dependencies, sessions, workspaces) | ✅ (beta.3) |
+| 32-bit PE32/ELF32, Windows Sandbox backend, install progress and host check, loading states, themes as extensions, plugin API 1.2 | ✅ (1.0.0) |
 | Authenticode code signing of the installer | — needs a certificate |
 
 ## 0.10 — Obfuscation (v0.10.0-alpha.1)

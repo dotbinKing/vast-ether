@@ -1,6 +1,6 @@
 # VAST ETHER user manual
 
-VAST ETHER is an offline-first reverse-engineering and research workbench for Windows (primary) and Linux. It analyses x86-64 PE and ELF programs and libraries without running them. Dynamic analysis happens only inside isolated environments you choose. Everything stays on your computer unless you register a remote yourself.
+VAST ETHER is an offline-first reverse-engineering and research workbench for Windows. It analyses Windows PE (EXE, DLL, SYS) and Linux ELF programs and libraries, 32- and 64-bit x86, without running them. Dynamic analysis happens only inside isolated environments you choose. Everything stays on your computer unless you register a remote yourself.
 
 ## 1. Installing
 
@@ -14,12 +14,12 @@ VAST ETHER is an offline-first reverse-engineering and research workbench for Wi
    | Bundled Z3 solver | for the symbolic and concolic engines |
    | Agents | for isolated dynamic analysis in VMs and containers |
    | Benchmark datasets | the built-in experiment datasets |
-   | Plugin SDK, reference plugins and samples | for writing and trying plugins |
+   | Self-test and sample projects | the package the self-test installs, and sample `.vether` projects |
 
 3. The portable zip contains the same files and needs no installation.
 4. Check downloads against `SHA256SUMS`.
 
-**Extensions.** VAST ETHER installs its core functions only. Plugins and optional modules are chosen in *Modules & Plugins → Get extensions*: *Refresh sources* reads what the native source (`github.com/dotbinKing/vast-ether-extensions`) and your own sources offer — nothing is downloaded yet. Search or filter by kind and category, tick what you want and choose *Download & install*: one confirmation lists every package (including the modules a plugin needs), its permissions and who signed it. Installed extensions are **switched off** until you choose *Activate* (in the catalog, or with the switch under *Plugins* / *Modules*); activating a plugin also switches on the modules it needs. Tick *activate after installing* to skip that step.
+**Extensions.** VAST ETHER installs its core functions only, with the dark (*Obsidian*) and the light theme. Plugins, optional modules and every other theme (Crystal Clear, Anti-Matter, Bytes from Hell, Gray Crow, Rage, Green Goblin, Neon Noir, Amber Terminal) are chosen in *Modules & Plugins → Get extensions*: *Refresh sources* reads what the native source (`github.com/dotbinKing/vast-ether-extensions`) and your own sources offer — nothing is downloaded yet. Search or filter by kind and category, tick what you want and choose *Download & install*: one confirmation lists every package (including the modules a plugin needs), its permissions and who signed it. Installed extensions are **switched off** until you choose *Activate* (in the catalog, or with the switch under *Plugins* / *Modules*); activating a plugin also switches on the modules it needs. Tick *activate after installing* to skip that step.
 
 **Updates.** When the computer is online, VAST ETHER looks for a new release at start (*Settings → Check for updates at start*). The update button (next to the extension sources in *Modules & Plugins*, and *Help → Check for VAST ETHER Updates…*) shows the current and the new version with the release notes, downloads the new setup, checks its SHA-256 against the release's `SHA256SUMS` and the publisher signature, and starts it. The setup installs over the current version: projects, settings, extensions and keys are kept. An update without signature is installed only after you confirm it.
 
@@ -34,7 +34,9 @@ On first start, the Overview shows a five-step **welcome guide**: import, explor
 | Top bar | menus, navigation history (Alt+←/→), breadcrumbs (binary › section › function › address), search (Ctrl+K) |
 | Activity bar (left) | Project Explorer, Functions, Insights, Imports/Exports, Notes, Call Graph, isolated runs, traces, heap analysis, Symbolic Explorer, Findings, Knowledge, Experiments, Modules & Plugins, Search, Settings |
 | Docking area | every view is a panel; drag tabs to dock, split, stack or reorder; double-click a tab to maximise |
-| Status bar | core connection, active binary, cursor (VA, RVA, file offset, section, function), background jobs |
+| Status bar | core connection, active binary, cursor (VA, RVA, file offset, section, function), background jobs, and what is loading right now |
+
+**Loading.** Whatever takes a moment says so: a panel that waits for the core shows a thin moving bar and a label at its top (“Decompiling…”, “Building the control-flow graph…”, “Searching…”, with the seconds after two), graphs show “Calculating the graph layout (n nodes, m edges)…”, and the status bar names the oldest running request (hover it for all of them).
 
 **Linked selection.** Selecting a function, address, finding, knowledge node or experiment updates every view showing it: disassembly, hex, pseudocode, graphs, properties, cross-references and findings. This also works across detached windows.
 
@@ -45,13 +47,15 @@ On first start, the Overview shows a five-step **welcome guide**: import, explor
 - Open windows come back at the same place after a restart.
 - *View → Save Workspace Preset…* stores the layout plus every detached window with its position and monitor. Presets appear in the command palette.
 
-**Themes.** *Settings → Appearance* offers:
-- **Obsidian**: the default.
-- **Light**.
-- **Crystal Clear**: white and translucent, like rock crystal.
-- **Rage**: red and orange on black.
-- **Green Goblin**: emerald and translucent, with violet accents.
-- Themes from visual plugins.
+**Themes.** VAST ETHER ships two themes: **Obsidian** (dark, the default) and **Light**. Every other theme is a visual plugin in *Modules & Plugins → Get extensions*:
+- **Crystal Clear theme**: real glass. The window becomes transparent (Windows Acrylic, Windows 10 1809 or later and Windows 11): your desktop and the windows behind show through, blurred, behind frosted panels.
+- **Anti-Matter theme**: a living void — dark matter flows behind the panels, violet and cyan energy veins crawl through it, the flow bends around the mouse pointer, energy runs around every panel.
+- **Bytes from Hell theme**: the same living flow, molten — lava runs through black crust in glowing channels and bends around the pointer, heat rises from below, small sparks and ash drift upwards.
+- **Gray Crow theme**: grey dusk behind the panels — bare trees in the fog, a crow on a dead branch that now and then opens its eyes or leans forward, black feathers falling slowly.
+- **Classic themes**: Rage (red and orange on black) and Green Goblin (emerald with violet accents).
+- **Neon theme pack**: Neon Noir and Amber Terminal.
+
+After *Activate*, choose the theme under *Settings → Appearance → Theme* (or type “theme” in the command palette). Animated backgrounds are drawn by VAST ETHER behind the panels (themes are data only and just choose them). Nothing follows the mouse pointer and nothing happens on clicks. *Settings → Appearance → Animated theme effects* switches them off; with *Reduce motion* they stand still; they pause while the window is hidden.
 
 Changing the theme or appearance settings applies at once in every window, detached ones on other monitors included.
 
@@ -229,15 +233,19 @@ The **Session Launcher** runs a sample only in an isolated provider, after a con
 
 | Family | Backends | Boundary |
 |---|---|---|
-| Virtual machines | Hyper-V, QEMU, VirtualBox, VMware | separate kernel |
+| Virtual machines | Windows Sandbox, Hyper-V, QEMU, VirtualBox, VMware | separate kernel |
 | Containers | Docker, Podman | namespaces and cgroups on the host kernel |
 | Sandbox | bubblewrap | namespaces and a read-only system (Linux) |
 | Subsystem | WSL2 | shared lightweight VM (Windows) |
 
+**Windows programs (PE): Windows Sandbox.** On Windows 10/11 Pro, Enterprise and Education, **Windows Sandbox** runs Windows programs with nothing to set up: no image, no snapshot, no VM to configure. Switch it on once with *Switch on Windows Sandbox…* (the elevated `Enable-WindowsOptionalFeature … Containers-DisposableClientVM`, then restart Windows). Every run then starts a fresh, disposable Windows with its own kernel and throws it away afterwards. Inside, the program sees no network (unless the run allows it), no vGPU, no clipboard and nothing of this computer except the agent (mapped read-only) and one empty folder that carries the agent channel. Only one Windows Sandbox can be open at a time; close an open one before a run. The card *Your programs run in* at the top says which backend runs Windows and which runs Linux programs on this computer, and offers the next step when one is missing.
+
 Each card shows whether the software was found (with its version), what it is good for, and a switch:
 - **Switched off:** the backend is not checked and not offered anywhere.
 - **Configure:** add VMs (name or `.vmx`/VM name, clean snapshot, guest OS, agent address) or a disposable QEMU guest (kernel and initramfs from `tooling/runtime/build-qemu-guest.sh`, or a disk image that starts in `-snapshot` mode). The Docker/Podman image and the WSL2 distribution are set here too. Edits are saved with *Save* in the footer; switches apply at once.
-- **Install…:** missing software is installed on request through its official channel, never bundled with VAST ETHER and never from a third-party download. The dialog lists every command before anything runs (for example `winget install --id Oracle.VirtualBox`, `wsl.exe --install`, `Enable-WindowsOptionalFeature … Microsoft-Hyper-V-All` elevated, or `pkexec apt-get install bubblewrap`). Progress and the log appear on the card. Some installs need a restart or a sign-in afterwards; the card says so. VMware has no unattended installer on Linux, so its card links to the download page instead.
+- **Install…:** missing software is installed on request through its official channel, never bundled with VAST ETHER and never from a third-party download. Before anything runs, the dialog says whether **administrator rights** are needed (Windows then shows its User Account Control prompt — choose *Yes*; VAST ETHER itself keeps running without admin rights), whether a **restart** is likely and roughly how much is downloaded, and lists every command (for example `winget install --id Oracle.VirtualBox`, `wsl.exe --install`, the elevated `Enable-WindowsOptionalFeature … Microsoft-Hyper-V`). After *Install* the same dialog shows the steps (prerequisites, download/installation, check), what happens now (“Downloading”, “Installing — confirm the Windows prompt…”), a progress bar where the installer reports progress, the elapsed time and the live log. *Continue in the background* keeps the progress on the card (click it to reopen the dialog); *Cancel installation* stops it. When it ends, the backend is detected again automatically; if Windows must restart first, the dialog and the card say so. A failed installation explains why and what to do (prompt declined, winget missing, Windows Home without Hyper-V or Windows Sandbox, virtualization switched off in the firmware, no network) and offers *Try again*.
+- **This computer:** the card at the top checks what isolation needs: Windows edition, Windows Sandbox, hardware virtualization (firmware), administrator rights, the Windows Package Manager (winget), WSL, free disk space and memory, each with a fix when something is missing.
+- **Re-check** detects all backends again; the button spins while it works, then a message says how many are ready and the time of the check is shown next to it.
 
 **Combinations.** A Linux VM (QEMU, Hyper-V, VirtualBox, VMware) or WSL2 can hold a second boundary inside: bubblewrap, Docker or Podman runs inside the guest and starts the sample there. Escaping the inner sandbox still leaves the sample inside the VM. With WSL2 the inner sandbox also hides the Windows drives and the network. Combinations appear automatically for every Linux guest and every switched-on inner backend; the *Combinations* switch turns them all off. On Windows, the inner backends for WSL2 are installed inside the WSL distribution.
 
@@ -245,7 +253,7 @@ Each card shows whether the software was found (with its version), what it is go
 
 The launcher's *Isolation* section starts on **Automatic**. It picks the strongest available option for the active binary's format and the policy's network setting, and shows why: the layers (for example *separate kernel (QEMU) inside namespaces + read-only system (bubblewrap)*), the reasons, and a strength meter. Ranking, strongest first:
 1. a VM with a sandbox inside;
-2. a VM alone (disposable guests and snapshot reverts rank higher);
+2. a VM alone (Windows Sandbox, disposable guests and snapshot reverts rank higher);
 3. WSL2 with a sandbox inside, then a container;
 4. bubblewrap alone, then WSL2 alone.
 
@@ -316,7 +324,7 @@ Experiments run on worker processes or on remotes you register (*Remotes*).
 - **IOC extractor**: URLs, domains, IPs, e-mail, Tor addresses, paths, named pipes, registry keys, hashes, Bitcoin/Ethereum/Monero wallets and user agents; common benign infrastructure is marked. Saves CSV, JSON and a STIX 2.1 bundle.
 - **Disassembler export**: your functions, renames and comments as scripts for IDA Pro, Ghidra, Binary Ninja and rizin/radare2, and as an x64dbg database — rebased automatically.
 - **CTF helper**: finds flags (plain, Base64, hex, ROT13, reversed, single-byte XOR) and rebuilds character checks and stack strings.
-- **Neon theme pack**: two extra themes.
+- **Themes**: Crystal Clear, Anti-Matter, Bytes from Hell, Gray Crow, the classic themes (Rage, Green Goblin) and the Neon theme pack (section 2, *Themes*).
 - **Entropy** and **API risk** reference plugins.
 - The **Kernel Research Extension** (section 10a).
 
