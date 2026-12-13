@@ -1,5 +1,50 @@
 # Changelog
 
+## 1.0.0 — 2026-12-13
+
+**VAST ETHER 1.0 (Free)** — the first stable release. Everything from the
+1.0 betas, plus:
+
+### Added — 32-bit programs (PE32, ELF32)
+- **32-bit x86 is analysed end to end:** PE32 executables, DLLs and drivers and ELF32 programs and shared objects (PIE and non-PIE) are loaded, disassembled, lifted (`ve.lift.x86/1`), drawn as graphs, decompiled, scanned for vulnerabilities and capabilities, compared and patched. Until now they were rejected.
+- **Pseudocode for 32-bit code:** stack parameters become named parameters (`classify(int a1)`), calls get the arguments pushed or stored for them (`CreateFileA(file_name, 0x80000000, 0, 0, 3, 0, 0)`), stdcall callees that remove their arguments (`ret n`, Windows APIs) keep the stack in step, frame realignment (`and esp, -16`) is understood, and variables are shown relative to `esp`.
+- **PE32 metadata:** optional header, TLS (callbacks are function seeds), load configuration (SafeSEH table, CFG), delay imports; SafeSEH is evaluated for 32-bit images and high-entropy ASLR is marked not applicable.
+- **ELF improvements for 32- and 64-bit:** PLT stubs of position-independent i386 code (`jmp [ebx+off]`) are named after their import, `__x86.get_pc_thunk.*` helpers are recognised, lazy-binding `.plt` stubs next to `.plt.sec` (IBT) are no longer reported as hundreds of nameless functions, and `main` of stripped programs is found from the C runtime's start code (named with the source *heuristic*).
+- ARM, AArch64 and MIPS ELF files load with a clear note that they cannot be disassembled yet.
+
+### Changed — isolation on Windows
+- **Installing virtualization software says what it needs and shows what happens.** The dialog states up front whether administrator rights are needed (Windows' User Account Control prompt), whether a restart is likely and the approximate download size. After *Install* it shows the steps (prerequisites, installation, check), the current phase (“Downloading”, “Installing — confirm the Windows prompt…”), a progress bar when the installer reports progress, the elapsed time and the live log. *Continue in the background* keeps the progress on the backend's card; *Cancel installation* stops it.
+- **Results are explained:** success with “restart Windows to finish” when needed; failures say why and what to do (administrator prompt declined, winget missing, Windows Home without Hyper-V, virtualization switched off in the firmware, download failed) with *Try again*. The backend is detected again automatically when an installation ends.
+- **This computer:** a new card checks the Windows edition, hardware virtualization, administrator rights, the Windows Package Manager, WSL, free disk space and memory, each with the fix when something is missing (`runtime.host.check`).
+- **Re-check gives feedback:** the button spins while checking, a message reports how many backends are ready, and the time of the last check is shown. The same for *Re-check providers* in the Session Launcher.
+- Enabling Hyper-V now captures the elevated command's output and reports a declined prompt.
+
+### Added — Windows programs in Windows Sandbox
+- **New isolation backend: Windows Sandbox** (Windows 10/11 Pro, Enterprise, Education). Windows programs (PE) run in a clean, disposable Windows with its own kernel: no image, no snapshot, no VM to set up. *Switch on Windows Sandbox…* enables the Windows feature (administrator, restart); after that every run starts a fresh sandbox and throws it away afterwards.
+- Inside, the program sees no network (unless the run allows it), no vGPU, no clipboard, printer, audio or video input, and nothing of this computer except the agent (mapped read-only) and one empty folder that carries the agent channel (a file pipe — no network needed). The guest shuts itself down when the run ends; teardown closes a sandbox that is still open and verifies that none is left.
+- The Session Launcher recommends Windows Sandbox for Windows programs when it is available. A new card *Your programs run in* names the backend for Windows and for Linux programs on this computer and offers the next step when one is missing; *This computer* checks whether Windows Sandbox is switched on.
+- Agent transport `--file-pipe DIR` (shared folder) next to stdio, serial, TCP, Unix and Hyper-V sockets.
+
+### Added — visible loading everywhere
+- Every panel that waits for the core shows a moving bar and a label at its top (“Decompiling…”, “Building the control-flow graph…”, “Searching…”, with the seconds after two).
+- **Panels that need the analysis say so while it runs:** the disassembly, functions list, control-flow graph, call graph, pseudocode, IR, constants, capabilities and obfuscation panels show “Analysing <binary>…” with the current stage, a progress bar and the time instead of an empty area — or *Analyse now* when nothing runs.
+- Graphs, the knowledge graph, the path tree, pseudocode, IR, capabilities and the obfuscation check show what they are computing in the middle of the panel while they load (and a small note over the old graph while it is replaced).
+- The status bar names the oldest running request (hover for all of them).
+- Graphs show “Calculating the graph layout (n nodes, m edges)…” while they are laid out.
+
+### Changed — appearance
+- **Only the dark (Obsidian) and the light theme ship with VAST ETHER.** Crystal Clear, Rage and Green Goblin moved into extensions like every other theme: *Crystal Clear theme*, *Classic themes* (Rage, Green Goblin), *Neon theme pack*, *Anti-Matter theme*, *Bytes from Hell theme* and *Gray Crow theme* in *Get extensions*. A chosen theme that is no longer installed falls back to Obsidian until it is installed again. The plugin SDK is no longer installed either (it is on GitHub).
+- **Crystal Clear is real glass:** the window becomes transparent (Windows Acrylic, Windows 10 1809+ and Windows 11). The desktop and the windows behind show through, blurred, behind frosted, translucent panels. Without native window material the panels are frosted over a soft light (no more geometric facets).
+- **Animated themes** draw only a living background behind the panels. **Anti-Matter**: dark matter flows, violet and cyan energy veins crawl through it, the flow bends around the mouse pointer, energy runs around every panel. **Bytes from Hell**: the same living flow, molten — lava runs through black crust in glowing channels and bends around the pointer, heat rises from below, small sparks and ash drift upwards. **Gray Crow**: grey dusk with bare trees in the fog, a crow on a dead branch that now and then opens its eyes (they follow the pointer) or leans forward, distant flocks, black feathers falling slowly. Activating a theme plugin offers to use its theme at once.
+- **No pointer or click effects:** no light around the mouse pointer, no waves, bursts or sparks on clicks or keyboard navigation, no brighter border on the focused panel — in every theme.
+- *Settings → Appearance → Animated theme effects* switches the animation off; with *Reduce motion* it stands still; it pauses while the window is hidden.
+- **Fixed:** a maximised tab group stayed maximised after a restart and hid the Explorer, Properties and bottom panels, so after importing a binary no function list was visible. A maximised group is now undone at start and on every import or drop, and the function list is shown.
+- The empty project and the drop overlay say which files are accepted (PE: EXE, DLL, SYS; ELF; 32- and 64-bit) instead of milestone notes.
+
+### Added — plugin API 1.2
+- Theme tokens for effects drawn by the app: `effect.ambient` (`plasma`, `hellfire`, `crow`, `nebula`, `flames`, `fog`), `effect.particles` (`embers`, `sparks`, `dust`, `feathers`, `ash`), `effect.border`, `effect.density`, `effect.speed`, `effect.backdrop` (blur of the background behind the panels), `effect.window` (`acrylic`, `mica`: native window material), `color.effect.1..3`, plus `color.bg.aura3` and a theme `description`. `effect.pointer` is accepted for compatibility and has no effect. Themes remain data only.
+- Commands `runtime.backend.cancel` and `runtime.host.check`; installation jobs report `phase`, `progress`, `steps`, `hint` and `restart_required`. Setting `theme_effects`.
+
 ## 1.0.0-beta.3 — 2026-12-12
 
 ### Changed — lean installation, extensions on demand
