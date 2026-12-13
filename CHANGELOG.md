@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1 — 2026-12-13
+
+### Added — themes
+- **New background `matrix`** (theme token `effect.ambient`): a slow, calm fall down an endless shaft of fine green code — dense columns of small glyphs, streams of code running into the depth, specks of data flying past, soft rings of light travelling down the shaft. Used by the new **Rabbit Hole** theme (extension, needs 1.0.1).
+- **New panel effect `rain`** (theme token `effect.border`): thin streams of light fall down the panel edges at different speeds; the side bar carries the same rain and a slow scan line runs along the title and status bars. *Reduce motion* stops it.
+
+### Changed
+- **Theme backgrounds no longer react to the mouse.** The Anti-Matter and Bytes from Hell backgrounds move on their own; nothing bends around the pointer any more (only the Gray Crow's eyes still follow it).
+
 ## 1.0.0 — 2026-12-13
 
 **VAST ETHER 1.0 (Free)** — the first stable release. Everything from the
