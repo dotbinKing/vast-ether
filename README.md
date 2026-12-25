@@ -9,7 +9,7 @@
 <p>
   <a href="https://github.com/dotbinKing/vast-ether/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/dotbinKing/vast-ether?include_prereleases&style=for-the-badge&label=release&color=9D7BFF&labelColor=0B0912"/></a>
   <a href="https://github.com/dotbinKing/vast-ether/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/dotbinKing/vast-ether/total?style=for-the-badge&label=downloads&color=B69CFF&labelColor=0B0912"/></a>
-  <img alt="Status: 1.2 stable, free" src="https://img.shields.io/badge/status-1.2%20stable%20%C2%B7%20free-3FB950?style=for-the-badge&labelColor=0B0912"/>
+  <img alt="Status: 1.3 stable, free" src="https://img.shields.io/badge/status-1.3%20stable%20%C2%B7%20free-3FB950?style=for-the-badge&labelColor=0B0912"/>
   <a href="LICENSE"><img alt="License: PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-C9C6DE?style=for-the-badge&labelColor=0B0912"/></a>
 </p>
 
@@ -21,20 +21,20 @@
   <img alt="React" src="https://img.shields.io/badge/UI-React-149ECA?style=flat-square&logo=react&logoColor=white"/>
   <img alt="Z3" src="https://img.shields.io/badge/SMT-Z3-6E5BB8?style=flat-square"/>
   <img alt="MITRE ATT&CK" src="https://img.shields.io/badge/MITRE-ATT%26CK%20mapped-E8352B?style=flat-square"/>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-390%20Rust%20%C2%B7%2026%20Vitest%20%C2%B7%2027%20E2E-2EA043?style=flat-square"/>
+  <img alt="Tests" src="https://img.shields.io/badge/tests-392%20Rust%20%C2%B7%2036%20Vitest%20%C2%B7%2028%20E2E-2EA043?style=flat-square"/>
   <img alt="Offline" src="https://img.shields.io/badge/offline--first-no%20telemetry-9D7BFF?style=flat-square"/>
 </p>
 
 <p>
-  <a href="https://github.com/dotbinKing/vast-ether/releases/download/v1.2.0/VAST-ETHER_1.2.0_x64-setup.exe"><img alt="Download the installer" src="https://img.shields.io/badge/Download-Setup.exe%20(Windows)-9D7BFF?style=for-the-badge&logo=windows&logoColor=white&labelColor=1B1530"/></a>
+  <a href="https://github.com/dotbinKing/vast-ether/releases/download/v1.3.0/VAST-ETHER_1.3.0_x64-setup.exe"><img alt="Download the installer" src="https://img.shields.io/badge/Download-Setup.exe%20(Windows)-9D7BFF?style=for-the-badge&logo=windows&logoColor=white&labelColor=1B1530"/></a>
   &nbsp;
-  <a href="https://github.com/dotbinKing/vast-ether/releases/download/v1.2.0/VAST-ETHER_1.2.0_x64-portable.zip"><img alt="Download the portable build" src="https://img.shields.io/badge/Download-Portable%20.zip-B69CFF?style=for-the-badge&logo=files&logoColor=white&labelColor=1B1530"/></a>
+  <a href="https://github.com/dotbinKing/vast-ether/releases/download/v1.3.0/VAST-ETHER_1.3.0_x64-portable.zip"><img alt="Download the portable build" src="https://img.shields.io/badge/Download-Portable%20.zip-B69CFF?style=for-the-badge&logo=files&logoColor=white&labelColor=1B1530"/></a>
 </p>
 
 <p>
   <a href="#overview"><b>Overview</b></a> ·
   <a href="#download"><b>Download</b></a> ·
-  <a href="#whats-new-in-vast-ether-12"><b>What's new</b></a> ·
+  <a href="#whats-new-in-vast-ether-13"><b>What's new</b></a> ·
   <a href="#features"><b>Features</b></a> ·
   <a href="#screenshots"><b>Screenshots</b></a> ·
   <a href="#quick-start"><b>Quick start</b></a> ·
@@ -50,12 +50,12 @@
 
 ## Overview
 
-**VAST ETHER** is a desktop studio for people who take binaries apart — malware analysts, vulnerability researchers, CTF players and students. It loads Windows PE and Linux ELF programs and libraries, disassembles and decompiles 32- and 64-bit x86 code, finds vulnerabilities and capabilities, detects and resolves obfuscation, compares versions, and runs, debugs and tests programs **only inside a VM or container**. Every result says where it comes from and how certain it is, and everything you learn is saved in one verifiable `.vether` project.
+**VAST ETHER** is a desktop studio for people who take binaries apart — malware analysts, vulnerability researchers, CTF players and students. It loads Windows PE and Linux ELF programs and libraries, disassembles and decompiles 32- and 64-bit x86 code, finds vulnerabilities and capabilities, detects and resolves obfuscation, compares versions, and runs, debugs and tests programs **only in isolation: a virtual machine, a container or a sandbox**. Every result says where it comes from and how certain it is, and everything you learn is saved in one verifiable `.vether` project.
 
 It runs entirely on your machine: no account, no cloud, no telemetry. The installation holds the whole studio, including **its own machines for Windows and Linux programs**; optional plugins and themes are chosen from inside the app.
 
 > [!IMPORTANT]
-> **Analysed binaries are untrusted data — the host never executes them.** Static, symbolic and emulation engines interpret code. Dynamic analysis runs only through an isolation provider (VAST ETHER's own machines, Windows Sandbox, Hyper-V, any VM, Docker, Podman, bubblewrap, WSL2), after explicit consent for each run, with the network closed by default and verified from inside.
+> **Analysed binaries are untrusted data — VAST ETHER never runs them unprotected.** Static, symbolic and emulation engines interpret code. Dynamic analysis runs only through an isolation provider (VAST ETHER's own machines, its built-in sandbox, Windows Sandbox, Hyper-V, any VM, Docker, Podman, bubblewrap, WSL2), after explicit consent for each run, with the network closed by default and verified from inside. The built-in sandbox (Windows AppContainer) shares the Windows kernel with your computer; for malware use a machine.
 
 <table>
 <tr>
@@ -67,7 +67,36 @@ It runs entirely on your machine: no account, no cloud, no telemetry. The instal
 </tr>
 </table>
 
-## What's new in VAST ETHER 1.2
+## What's new in VAST ETHER 1.3
+
+<img src="assets/screenshots/workspace.png" alt="Functions on the left with their own search, the code of main in the middle" width="100%"/>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Functions on the left** — with their own search: type `main`, press Enter. After an import the cursor is already there; `main` is recognised in Windows programs without symbols, too.
+
+**Fits every window** — text, buttons and icons adapt to its size, panels rearrange, the bar on the left scrolls. Buttons have names instead of single letters.
+
+**The debugger comes when it is needed** — and is put away again with one click. Every window can be moved, docked and detached.
+
+</td>
+<td width="50%" valign="top">
+
+**Built-in sandbox** — runs and debugs Windows programs right away with Windows' own AppContainer: no download, no set-up, no administrator rights.
+
+**Set up where it is needed** — the Session Launcher downloads the Windows or Linux machine itself. The Internet can be switched on for a run.
+
+**Missing libraries** — looked for on the computer and taken along; what is still missing is named with what helps.
+
+</td>
+</tr>
+</table>
+
+Details: [changelog](CHANGELOG.md), [release notes](docs/releases/v1.3.0.md).
+
+### From version 1.2
 
 <table>
 <tr>
@@ -92,22 +121,22 @@ It runs entirely on your machine: no account, no cloud, no telemetry. The instal
 </tr>
 </table>
 
-**Kernel research is no longer part of VAST ETHER.** It is for applications on Windows and Linux: reverse engineering, analysis and vulnerability research. Projects and settings of earlier versions open as before. Details: [changelog](CHANGELOG.md), [release notes](docs/releases/v1.2.0.md).
+**Kernel research is no longer part of VAST ETHER.** It is for applications on Windows and Linux: reverse engineering, analysis and vulnerability research. Projects and settings of earlier versions open as before. Details: [release notes](docs/releases/v1.2.0.md).
 
 ## Download
 
 | File | For | |
 |---|---|---|
-| [**`VAST-ETHER_1.2.0_x64-setup.exe`**](https://github.com/dotbinKing/vast-ether/releases/download/v1.2.0/VAST-ETHER_1.2.0_x64-setup.exe) | Windows 10/11 x64 | **Installer** — per user, no administrator rights, Start menu, `.vether` file association, optional `vether` CLI on `PATH`, uninstaller |
-| [`VAST-ETHER_1.2.0_x64-portable.zip`](https://github.com/dotbinKing/vast-ether/releases/download/v1.2.0/VAST-ETHER_1.2.0_x64-portable.zip) | Windows 10/11 x64 | **Portable** — unzip anywhere and run `VAST ETHER.exe` |
-| [`SHA256SUMS`](https://github.com/dotbinKing/vast-ether/releases/download/v1.2.0/SHA256SUMS) · [`.sig`](https://github.com/dotbinKing/vast-ether/releases/download/v1.2.0/SHA256SUMS.sig) | — | Checksums of both files, signed with the VAST ETHER publisher key `47769a0b7b49abaf` |
+| [**`VAST-ETHER_1.3.0_x64-setup.exe`**](https://github.com/dotbinKing/vast-ether/releases/download/v1.3.0/VAST-ETHER_1.3.0_x64-setup.exe) | Windows 10/11 x64 | **Installer** — per user, no administrator rights, Start menu, `.vether` file association, optional `vether` CLI on `PATH`, uninstaller |
+| [`VAST-ETHER_1.3.0_x64-portable.zip`](https://github.com/dotbinKing/vast-ether/releases/download/v1.3.0/VAST-ETHER_1.3.0_x64-portable.zip) | Windows 10/11 x64 | **Portable** — unzip anywhere and run `VAST ETHER.exe` |
+| [`SHA256SUMS`](https://github.com/dotbinKing/vast-ether/releases/download/v1.3.0/SHA256SUMS) · [`.sig`](https://github.com/dotbinKing/vast-ether/releases/download/v1.3.0/SHA256SUMS.sig) | — | Checksums of both files, signed with the VAST ETHER publisher key `47769a0b7b49abaf` |
 
 All versions: [**Releases**](https://github.com/dotbinKing/vast-ether/releases). The build bundles the Z3 SMT solver, the program behind the machines (a changed QEMU, GPL 2, with its changes and licences) and the in-guest analysis agent; plugins and optional modules are installed from inside the app. It needs the Microsoft Edge WebView2 Runtime, which Windows 10/11 already include. **Already installed?** Use the *Update* button in *Modules & Plugins* — projects, settings and extensions are kept.
 
 > [!NOTE]
 > The installer is not Authenticode-signed yet (the checksums and every extension are signed with the publisher key), so Windows SmartScreen may warn on first start: **More info → Run anyway**. Verify the download first:
 > ```powershell
-> Get-FileHash .\VAST-ETHER_1.2.0_x64-setup.exe -Algorithm SHA256
+> Get-FileHash .\VAST-ETHER_1.3.0_x64-setup.exe -Algorithm SHA256
 > ```
 > and compare it with `SHA256SUMS`.
 
@@ -152,6 +181,7 @@ All versions: [**Releases**](https://github.com/dotbinKing/vast-ether/releases).
 
 ### Isolated dynamic analysis
 - **Own machines for Windows and Linux programs**, set up with one click
+- **Built-in sandbox** for Windows programs, without any set-up
 - **Debugger** for Windows and Linux programs, 32- and 64-bit
 - **Input Testing** with snapshots and coverage, for files, standard input, arguments and network servers
 - Other providers: **Windows Sandbox (Windows programs), Hyper-V, QEMU, VirtualBox, VMware, Docker, Podman, bubblewrap, WSL2** — detected, switchable, installable with one click through official channels
@@ -235,7 +265,7 @@ Plugins run **out of process** with time and memory limits and only the permissi
 ## Security model
 
 - **Hostile input by default** — every parser is bounded by resource limits; malformed structures become diagnostics, never crashes.
-- **No execution on the host** — interpretation for static and symbolic work, isolation providers for dynamic work, consent bound to the plan digest, network closed and verified from inside.
+- **No unprotected execution** — interpretation for static and symbolic work, isolation providers for dynamic work, consent bound to the plan digest, network closed and verified from inside.
 - **Tamper evidence** — hash-chained audit log, digest-verified traces, verifiable projects.
 - **Machines without a network** — VAST ETHER's own machines have no network card and see nothing of this computer.
 - **Claude Code only if you allow it** — on this computer only, with a key that changes with every start; no installation, no settings, no deletion of projects.
@@ -257,6 +287,7 @@ Found a vulnerability? Please report it privately: [SECURITY.md](SECURITY.md).
 
 | | Release | Scope |
 |:---:|---|---|
+| ✓ | **1.3 — Layout, sandbox** | Functions on the left with their own search, every window size, built-in sandbox, set-up in the launcher |
 | ✓ | **1.2 — Machines, tests, Claude** | Own Windows and Linux machines, Input Testing, Function Emulation, analysis across functions, MCP server for Claude Code; kernel research left the project |
 | ✓ | 1.1 | Live debugger for Windows and Linux programs, CPU layout |
 | ✓ | **1.0 — Free** | First stable release: 32-bit PE/ELF, Windows programs in Windows Sandbox, isolation installs with admin/progress feedback and a computer check, visible loading everywhere, every theme besides Obsidian and Light as an extension (transparent Crystal Clear, animated Anti-Matter, Bytes from Hell, Gray Crow), plugin API 1.2 |

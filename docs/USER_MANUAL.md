@@ -31,10 +31,14 @@ On first start, the Overview shows a five-step **welcome guide**: import, explor
 
 | Area | Contents |
 |---|---|
-| Top bar | menus, navigation history (Alt+←/→), breadcrumbs (binary › section › function › address), search (Ctrl+K) |
-| Activity bar (left) | Project Explorer, Functions, Insights, Imports/Exports, Notes, Call Graph, isolated runs, traces, heap analysis, Symbolic Explorer, Findings, Knowledge, Experiments, Modules & Plugins, Search, Settings |
+| Top bar | menus, navigation history (Alt+←/→), breadcrumbs (binary › section › function › address), search for tools, windows and commands |
+| Tool bar | *Open*, *Debug*, and named buttons for the most used windows; during a debug session also its controls and windows. What does not fit is under *More* |
+| Functions (left) | every function of the program, with its own search (Ctrl+F). Type a name such as `main`, choose with ↑ ↓, open with Enter. The button beside the count goes to where the program's own code begins |
+| Activity bar (left) | Project Explorer, Functions, Insights, Imports/Exports, Notes, Call Graph, isolated runs, traces, heap analysis, Symbolic Explorer, Findings, Knowledge, Experiments, Modules & Plugins, Search, Settings. Scroll with the mouse wheel or the arrows when not everything fits; the double arrow at the bottom shows or hides the names |
 | Docking area | every view is a panel; drag tabs to dock, split, stack or reorder; double-click a tab to maximise |
 | Status bar | core connection, active binary, cursor (VA, RVA, file offset, section, function), background jobs, and what is loading right now |
+
+**Windows that open by themselves.** The workspace starts with the functions on the left, the code in the middle and details on the right. Other windows open in their place when a function needs them: a debug session opens CPU, Registers, Stack and Dump, and *Close debugger* puts them away. Every window can be dragged elsewhere, docked, stacked or detached. *View → Standard Layout* brings the start back, *View → Debugger Layout* shows the dense arrangement of classic debuggers, *View → All Windows…* lists everything.
 
 **Loading.** Whatever takes a moment says so: a panel that waits for the core shows a thin moving bar and a label at its top (“Decompiling…”, “Building the control-flow graph…”, “Searching…”, with the seconds after two), graphs show “Calculating the graph layout (n nodes, m edges)…”, and the status bar names the oldest running request (hover it for all of them).
 
@@ -76,7 +80,8 @@ API explanations also name their risk signal.
 
 **Density, scale and motion.** In *Settings → Appearance*:
 - **Density**: comfortable or compact.
-- **Interface scale**: 85–150 %, on top of the Windows display scaling.
+- **Fit the size to the window**: text, buttons and icons get a little smaller in small windows and larger on large screens.
+- **Interface scale**: 85–150 %, on top of that and of the Windows display scaling.
 - **Reduce motion**: no animations. This also follows the OS setting.
 
 Focus is always visible for keyboard use.
@@ -227,6 +232,16 @@ Terms: `api:`, `string:"…"`, `const:0x…`, `char:` (`nzxor`, `loop`, `tight-l
 
 The **Session Launcher** runs a sample only in an isolated provider, after a consent dialog that states the isolation level.
 
+**The quick way.** Open the *Session Launcher* (or press *Debug*) and *Run*. VAST ETHER takes the strongest isolation that is ready:
+1. its own **Windows machine** or **Linux machine**, if it is set up. If not, the launcher has the button for it: one download, once.
+2. for Windows programs otherwise the **built-in sandbox**: nothing to download or set up, starts at once.
+
+**Built-in sandbox.** The program runs on this computer's Windows, closed off by Windows itself (AppContainer, the technique browsers use for their tabs). It cannot open your files, other programs or the network, works in a folder of its own and is deleted with everything it made. It shares the Windows kernel with your computer, so use the Windows machine for malware. Some programs do not get along with so few rights; they run in the Windows machine.
+
+**Network.** *Off*: the program reaches nothing; this is checked from inside before it starts. *Internet*: it uses your normal connection, but cannot reach this computer's own services from the sandbox. VAST ETHER's own machine has a network only when it runs in VirtualBox.
+
+**Libraries.** What a program needs beside Windows is taken along from its folder, from Visual Studio, the Windows SDK, MinGW, MSYS2 and the search path. The plan names what was taken and what is missing. `VCRUNTIME140D.dll`, `MSVCP140D.dll` or `ucrtbased.dll` missing means a Debug build: build it as Release or with `/MTd`, or put the files beside the program. `libgcc…`, `libstdc++…` or `libwinpthread…` belong to MinGW: build with `-static`.
+
 ### Isolation backends
 
 *Settings → Isolation…* or *Manage backends* in the launcher opens **Isolation Backends**.:
@@ -292,7 +307,7 @@ Traces, coverage, memory maps, processes, syscalls and behaviour appear in their
 
 ## 5a. Debugger
 
-VAST ETHER opens in a **CPU layout** modelled on classic debuggers: the CPU
+Press *Debug* (F9). The windows of the debugger open by themselves: the CPU
 view (address, bytes, instruction, comment) with Registers beside it, Dump 1–5
 and the Stack below, and Pseudocode, Functions, Breakpoints, Locals and the
 other tools on the right. *Reset Layout* (command palette or Settings) brings it back.
@@ -482,6 +497,7 @@ A plugin that fails three times in a row is switched off automatically. To write
 | Back / forward | Alt+← / Alt+→ |
 | Disassembly ↔ graph | Space |
 | Pseudocode | F5 |
+| Search functions | Ctrl+F |
 | Explain | F1 |
 | Rename function / project | N / Shift+F2 |
 | Debugger: run, step into, step over, run to return | F9, F7, F8, Ctrl+F9 |

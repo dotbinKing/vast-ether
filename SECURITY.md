@@ -8,7 +8,7 @@ Imported binaries and project files are **untrusted**. Goals: never execute inpu
 
 | Area | Measure |
 |---|---|
-| Execution | The host never executes input code. Static and symbolic engines interpret lifted IR (no I/O; intrinsics become unconstrained values); dynamic analysis runs only inside an isolation boundary (see below). Exported patched binaries are written as data and never run. Module permissions `network` and `process_execute` are never granted. |
+| Execution | Input code never runs unprotected on the host. Static and symbolic engines interpret lifted IR (no I/O; intrinsics become unconstrained values); dynamic analysis runs only inside an isolation boundary (see below). Exported patched binaries are written as data and never run. Module permissions `network` and `process_execute` are never granted. |
 | Parsers | Offsets and sizes from headers are checked against the file length and `ResourceLimits`; RVA arithmetic is checked (fuzzer finding fixed in M2). Malformed structures become diagnostics/anomalies; partial results instead of panics. |
 | Limits | Max. file size, sections, symbols, instructions, functions, block size, sweep bytes; table-walk limits in the PE metadata parser (relocations, resources, runtime functions, TLS callbacks, debug entries); ingestion depth/count/size limits; decompression limit for project chunks. |
 | Jobs | Worker threads with cancellation and deadlines; panics are caught and reported as errors; journal-based recovery re-verifies inputs by SHA-256. |
@@ -38,12 +38,12 @@ Imported binaries and project files are **untrusted**. Goals: never execute inpu
 
 Threat: a hostile sample executed for observation. Controls:
 
-* **The host never executes samples.** Isolated providers only run host tools (container engine, hypervisor CLI). The sample is transferred over the agent channel and hash-checked in the guest. Provider plans are tested to contain neither the sample path nor its hash.
+* **Samples never run unprotected on the host.** Providers with a machine or container only run host tools (container engine, hypervisor CLI); the built-in sandbox starts the program on this Windows inside an AppContainer with an identity of its own, no access to the user's files, a job that ends everything with the run, and the network closed unless the user opens it. The sample is transferred over the agent channel and hash-checked in the guest. Provider plans are tested to contain neither the sample path nor its hash.
 * **Explicit per-run consent** bound to the plan digest (provider, isolation, host commands, policy). Local debug, which has no isolation, additionally requires `allow_host_execution` in the policy and an explicit trusted-program acknowledgement.
 * **Network closed by default.** Enforced by the provider and verified from inside the boundary with canary connections before launch, failing closed.
 * **Layered limits** (provider, agent Job Object or rlimits, host deadline), a fail-safe agent (kills the debuggee when the host disappears), and verified teardown.
 * **Tamper evidence.** Hash-chained audit log, digest-verified immutable traces.
-* **Residual risks:** containers, bubblewrap and WSL2 share the host kernel (WSL2 also mounts host drives) and are labeled as weaker isolation. VM escapes are out of scope. The agent channel is not authenticated beyond the transport (stdio, Unix socket, host-only TCP, Hyper-V socket); keep agent TCP endpoints on host-only networks.
+* **Residual risks:** containers, bubblewrap, the built-in sandbox and WSL2 share the host kernel (WSL2 also mounts host drives) and are labeled as weaker isolation. VM escapes are out of scope. The agent channel is not authenticated beyond the transport (stdio, Unix socket, host-only TCP, Hyper-V socket); keep agent TCP endpoints on host-only networks.
 
 ## Research engines (M4)
 

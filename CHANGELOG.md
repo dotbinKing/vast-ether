@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.3.0 — 2026-12-25
+
+### Added — running programs at once
+- **Built-in sandbox for Windows programs.** Runs, records and debugs a program right away: no download, no set-up, no administrator rights. It uses Windows' own AppContainer: the program cannot reach the user's files, other programs or the network, and everything of it is deleted after the run. VAST ETHER starts a trial program first and offers the sandbox only where that really works. It shares the Windows kernel with the computer; for malware the Windows machine is the stronger place, and is taken when it is there.
+- **What is missing is set up where it is needed.** The Session Launcher downloads and sets up the Windows or Linux machine itself, with progress, instead of sending the user elsewhere.
+- **Network for each run:** off, or the Internet over the normal connection.
+- **Missing libraries:** looked for in the program's folder, in Windows, in Visual Studio (also debug versions), the Windows SDK, MinGW, MSYS2, Git and the search path, and taken along. What is still missing is named with what helps. A program that never started says which library was missing instead of just ending.
+- `main` is recognised in Windows programs without symbols (MinGW, Visual C++, 32- and 64-bit). Command `analysis.start_point`.
+
+### Changed — workspace
+- **The functions are back on the left**, with their own search (Ctrl+F): type `main`, press Enter. A click shows the function in the code window that is open. After an import the cursor is on `main`.
+- **The debugger opens when it is needed.** Starting a debug session opens CPU, Registers, Stack and Dump; *Close debugger* puts away what opened by itself. All windows can be moved, docked and detached as before; *View → Debugger Layout* has the dense arrangement of 1.1 and 1.2.
+- **Everything fits the window.** Text, buttons and icons adapt to its size (*Settings → Appearance → Fit the size to the window*), panels rearrange their contents, the window opens no larger than the screen and can be made as small as 720 × 460.
+- The single letters in the tool bar are now buttons with names; what does not fit is under *More*. The bar on the left can show names, too; when the window is low, it scrolls with the mouse wheel or the arrows at its ends.
+- The search at the top finds tools, windows and commands.
+- Running without any isolation is not offered any more. Only the isolation policy can switch it on.
+
+### Changed — Claude Code
+- `run` and `debug_start`: `where: sandbox` and `internet: yes`, both only when the user asks for it. `run_result` names missing libraries. `functions` says where the program's own code begins.
+
+### Fixed
+- The contents of the window could become wider and higher than the window, so that buttons at the edge were out of reach.
+- A debug session whose machine or program did not start waited for ever; it says why now.
+- *Isolation Backends* named VirtualBox as ready for programs when the virtual machine it was given does not exist.
+- A virtual machine that does not exist is reported in plain words.
+- Commands typed quickly one after the other in the debugger are carried out in that order, and names are known right after the start.
+
 ## 1.2.0 — 2026-12-25
 
 ### Added — own machines

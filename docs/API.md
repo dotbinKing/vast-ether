@@ -66,6 +66,7 @@ The command list is a closed enum (`CommandName`) mirrored in `packages/module-s
 
 | Command | Payload → result |
 |---|---|
+| `analysis.start_point` | `{binary_id}` → `{start: {entry, name} or null}` (`main`, or the entry point) |
 | `analysis.functions` | `{binary_id, filter?, offset?, limit?, sort?}` → `{total, items}` (each with `provenance`) |
 | `analysis.function` | `{binary_id, entry}` → summary, callees, callers |
 | `analysis.listing` | `{binary_id, section, first, count ≤ 2000}` |
