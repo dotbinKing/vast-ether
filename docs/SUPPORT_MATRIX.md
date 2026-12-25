@@ -1,4 +1,4 @@
-# Support matrix (1.0.1)
+# Support matrix (1.2.0)
 
 | Area | Supported | Notes |
 |---|---|---|
@@ -7,6 +7,9 @@
 | Input formats | PE32 and PE32+ (EXE, DLL, SYS), ELF32 and ELF64 (executables, PIE, shared objects); x86 and x86-64 | ARM, AArch64 and MIPS ELF files are recognised and listed, but not disassembled. The assembler for patches covers 64-bit code; 32-bit code is patched with bytes, NOPs or inverted branches. PE header editing covers PE32+ |
 | 32-bit code | disassembly, CFG, call graph, IR (`ve.lift.x86/1`), pseudocode with stack parameters (cdecl, stdcall incl. `ret n`), PLT stubs of i386 PIC (`jmp [ebx+off]`), `main` of stripped programs | fastcall/thiscall register arguments appear as registers |
 | Debug info | PDB from local folders (never downloaded), ELF symbols, DWARF names | |
+| Own machines | Windows 10 1703–11 (from Microsoft's files, without a desktop shell) and Ubuntu 24.04, 64- and 32-bit programs; through KVM, the Windows Hypervisor Platform, VirtualBox or the built-in emulation | Set up with one click; about 1 GB. No .NET, no Store, no full desktop. Network access only through VirtualBox and only when a run allows it |
+| Input Testing, following an input | in the own machines (KVM, Windows Hypervisor Platform and built-in emulation for runs; the built-in emulation for coverage and snapshots) | Files, standard input, arguments, TCP and UDP servers, exported functions of libraries |
+| Function Emulation | x86 and x86-64, ELF and PE | No AVX; exceptions of the program are not followed |
 | Dynamic analysis | **Windows Sandbox** (Windows programs; Windows 10/11 Pro, Enterprise, Education; no setup), Docker / Podman (Linux guests), bubblewrap (Linux), WSL2, Hyper-V, QEMU, VirtualBox, VMware (Windows or Linux guests with ve-agent), external VM runners (`*.toml`) | Each is optional; the Launcher shows what is available |
 | Solver | Bundled Z3 4.x (Windows), or any SMT-LIB2 solver configured in Settings | Without a solver, queries report `unknown` |
 | Plugins | Protocol `ve.plugin/1`, API 1.2; any language; Windows and Linux entry points | OS sandbox: Linux (namespaces, Landlock ≥ 5.13); Windows AppContainer opt-in, experimental |
@@ -20,7 +23,8 @@
 | Check | Where | Result |
 |---|---|---|
 | Rust tests (workspace) | Linux container | all pass |
-| Windows build and Clippy of core, services, CLI, plugins | cross-compiled (x86_64-pc-windows-gnu) | clean |
-| UI end-to-end (16 scenarios, Chromium) | Linux, against the real core | pass |
-| Windows installer build | cross-built with NSIS | built, checksums verified on Windows |
-| Native Windows run (installer, DPI, multi-monitor, restricted account) | **not executed in this environment** | see the release checklist |
+| UI end-to-end (27 scenarios, Chromium) | Linux, against the real core, runs in the own Linux machine | pass |
+| Own machines: setup, runs, debugger, Input Testing for Windows and Linux programs | Linux, built-in emulation | pass |
+| Linux machine as a disc, address from the network | BIOS start in QEMU, built-in emulation | pass |
+| Windows build | cross-compiled (x86_64-pc-windows-gnu), started under Wine | see the release notes |
+| VirtualBox, Windows Hypervisor Platform, download of Windows, real Windows hardware | **not executed in this environment** | see the release checklist |

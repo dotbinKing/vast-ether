@@ -1,7 +1,7 @@
 # Extension sources: publishing modules and plugins
 
 VAST ETHER installs its core functions only. Optional **modules** (binary
-formats, kernel and debugger support) and **plugins** (further functions,
+formats) and **plugins** (further functions,
 workspaces and looks) come from *sources* and are chosen in
 *Modules & Plugins → Get extensions*.
 
@@ -37,6 +37,8 @@ workspaces and looks) come from *sources* and are chosen in
    ```
    This writes `dist/index.json` with id, name, version, description,
    category, platforms, download URL, size and **SHA-256** of every package.
+   Packages may lie in folders (`plugins/`, `modules/`, `themes/`); the index
+   keeps the paths.
 5. Commit the contents of `dist/` (packages, `.md` files, `index.json`) to the
    repository root and push.
 
@@ -71,13 +73,13 @@ and less reliable than the index.
       "category": "ctf",
       "tags": ["ctf", "flags"],
       "publisher": "Marlon Ciesielski",
-      "download": "https://github.com/dotbinKing/vast-ether-extensions/raw/main/ve.plugin.ctf-1.0.0.vplugin",
+      "download": "https://github.com/dotbinKing/vast-ether-extensions/raw/main/plugins/ve.plugin.ctf-1.0.0.vplugin",
       "sha256": "…",
       "size": 123456,
-      "readme": "https://github.com/dotbinKing/vast-ether-extensions/raw/main/ve.plugin.ctf.md",
+      "readme": "https://github.com/dotbinKing/vast-ether-extensions/raw/main/plugins/ve.plugin.ctf.md",
       "platforms": ["windows", "linux"],
       "dependencies": [
-        { "id": "ve.module.kernel-linux", "kind": "module", "version": ">=1.0.0", "optional": false, "purpose": "Linux kernels" }
+        { "id": "ve.module.shellcode", "kind": "module", "version": ">=1.0.0", "optional": true, "purpose": "Raw machine code" }
       ]
     }
   ]
@@ -92,7 +94,7 @@ and less reliable than the index.
   `vether plugin index` (VAST ETHER 1.0.0-beta.3 or newer). The catalog shows
   them as *installs with* / *used by*; installing resolves them from the same
   source.
-- Categories in use: `kernel`, `analysis`, `functional`, `visual`, `format`,
+- Categories in use: `analysis`, `functional`, `visual`, `format`,
   `ctf`, `language`.
 
 ## What happens on install
