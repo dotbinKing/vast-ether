@@ -46,17 +46,16 @@ Scope: VAST ETHER 0.8 desktop (Windows primary, Linux secondary), the `vether` C
 | T16 | All | Repudiation: who installed or exported what? | Hash-chained audit log; deletion leaves a checkpoint | A local administrator can delete the file (the deletion is detectable) |
 | T17 | All | Secrets in logs, crash reports or exports | Tokens are never returned to the UI or logged; crash reports contain no project data and are opt-in and local; data export excludes `secrets.json` | — |
 
-## Kernel research and updates (1.0.0-beta.3)
+## Extensions, updates and Claude Code
 
 | Threat | Mitigation |
 |---|---|
-| A kernel under test attacks the host | Kernels run only in VMs. QEMU is started without network by default, with the disk in `-snapshot` mode and QMP/GDB bound to 127.0.0.1; extra QEMU arguments that would attach host devices, networks or shared folders are rejected. Containers are used only for builds, with `--network none`. |
-| A remote debug target is pointed at the internet | GDB connections to a host other than a started environment are limited to loopback and private addresses. |
-| A malicious kernel image or dump exploits a parser | Parsing runs in the out-of-process modules under the plugin sandbox (memory limit, Landlock on Linux, no network for parsing modules); results are size-bounded; files a module returns are read only from its own data folder. |
-| A KD session runs commands on the host | `.shell`, `.kill` and `q` are refused in the KD command box. |
 | A tampered or substituted extension | SHA-256 from the index, Ed25519 signatures, signed-update continuity (same key), and one confirmation that lists every package, permission and signer. |
 | A tampered application update | The setup's SHA-256 must be listed in the release's `SHA256SUMS`; with `SHA256SUMS.sig` the list must be signed by the built-in publisher key; it is hashed again right before it starts. Unsigned updates need an explicit confirmation. Updates come only from `github.com/dotbinKing/vast-ether`. |
-| Fuzzer web interface exposed | `kernel.fuzz.start` refuses an `http` address other than 127.0.0.1. |
+| A program under test attacks the host | Tests and runs in VAST ETHER's own machines have no network device; the machine sees only its own disc, a copy of the program and the agent channel; its files are thrown away after the run. The emulator process holds no rights beyond the user's. An escape from the hypervisor or emulator stays a residual risk. |
+| Files for the own machines are replaced on the way | Files come only from Microsoft's and Ubuntu's own servers. The release lists and Linux packages are fetched over TLS, and every Linux package has to match the SHA-256 of the list. The large Windows archive is asked for over TLS first; its parts carry checksums that are verified while unpacking. Residual risk: if Microsoft's file server offers no TLS, those checksums prove integrity, not origin. What is unpacked never runs outside a machine. |
+| Another program uses the connection for Claude Code | Off by default. It listens on 127.0.0.1 only, asks for a random key that is new with every start and lies in the user's own data folder, and closes with the window. Every change Claude makes is in the audit log. |
+| Text inside a program tells Claude what to do | The plugin's instructions declare names, strings and output of programs to be data. What could do harm is not offered: no run without isolation, no installation, no trust in plugins, no change of settings, no deletion of projects. |
 
 ## Review cadence
 

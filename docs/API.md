@@ -4,7 +4,7 @@ Call: `ve_invoke(command, payload)` (Tauri) or `POST /invoke {command, payload}`
 
 Addresses (`VirtualAddress`, `Rva`, `FileOffset`) and 64-bit values are hex strings (`"0x140001000"`).
 
-The command list is a closed enum (`CommandName`, 80 commands) mirrored in `packages/module-sdk/src/contract.ts`; a Rust test keeps both in sync. The same commands are available through the CLI.
+The command list is a closed enum (`CommandName`) mirrored in `packages/module-sdk/src/contract.ts`; a Rust test keeps both in sync. The same commands are available through the CLI.
 
 ## Core, modules, settings
 
@@ -95,6 +95,16 @@ The command list is a closed enum (`CommandName`, 80 commands) mirrored in `pack
 
 `InsnDetail`: `va, len, bytes, mnemonic, operands_text, operands[] (register | immediate | memory | branch, with size and access), flow, class, target, prefixes, regs_read, regs_written, flags_read, flags_written, stack_delta, cpu_features, backend`.
 
+### Connections
+
+| Command | Payload → result |
+|---|---|
+| `analysis.routes` | `{binary_id, to, from?, limit?}` → `{to, routes: [{begins, steps: [{entry, name}]}], functions_above}`: ways from where the program can begin to a function |
+| `analysis.tree` | `{binary_id, entry, depth?, limit?}` → `{rows: [{depth, entry, name, again, libraries, through_pointers, instructions}], cut}` |
+| `analysis.code_search` | `{binary_id, text? \| value?, mnemonics?, limit?}` → `{total, cut, hits: [{function, entry, places: [{address, text}]}]}`: instructions by their text (`a && b`: both in one function) or by a number however it is written |
+| `analysis.emulate` | `{binary_id, entry, args?, inputs?, inputs_b64?, fields?, calls = 1, seconds = 10, runs?, seed?}` → `{function, args, outcomes: [{returned, end, instructions, printed, memory}], runs, seconds, functions, found: [{kind, at, function, text, path, input, needs, same, …}], ends, guesses, skipped}`: runs one x86 function instruction by instruction with exact bounds around every buffer, first with the given inputs, then with changed ones. `args`: `buffer`, `buffer:N`, `text`, `wide`, `length`, `object`, `zero:N`, `out:N`, `any` or a number. Interpreted, nothing runs on the computer itself |
+| `analysis.fields` | `{binary_id, entry, argument, depth?}` → `{fields: [{offset, sizes, reads, writes, kind, constants, seen_in}], at_least, followed_into}`: the structure behind a pointer argument, put together from every function it is handed to |
+
 ## Patching
 
 | Command | Payload → result |
@@ -122,7 +132,7 @@ Nothing executes without `runtime.prepare` → `runtime.start` with the returned
 | `runtime.host.check` | `{}` → `{os, system, admin, status: ok\|warn\|fail, checks: [{id, label, status: ok\|warn\|fail\|unknown, detail, fix}], checked_at}`: Windows edition, hardware virtualization, administrator rights, winget, WSL, free disk space, memory (Linux: KVM, rights, disk). Read-only |
 | `runtime.config.get` / `runtime.config.set` | runtime settings (agents, images, runner dirs, backend switches, Hyper-V/QEMU/VirtualBox/VMware VMs, combinations, PDB dirs, default policy); set is audited and re-registers providers |
 | `runtime.policy.get` / `runtime.policy.set` | `{policy}`; set validates and is audited |
-| `runtime.prepare` | `{binary_id, provider, args?, env?, stdin_b64?\|stdin_text?, inputs?: [{name, data_b64}], policy?, collectors?: {coverage, api_calls?, etw, breakpoints?, hash_modules?, syscalls?, memory_dumps?: false \| {scope, max_region_bytes?, max_total_bytes?}}, seed?, library?: false \| {export?, call?: auto\|rundll32}}` → `{plan: {run_id, provider, sample, host_commands, policy, policy_digest, warnings}, consent: {nonce, plan_digest, statement, requires_trusted_ack, expires_in_s}}` |
+| `runtime.prepare` | `{binary_id, provider, args?, env?, stdin_b64?\|stdin_text?, inputs?: [{name, data_b64}], policy?, collectors?: {coverage, api_calls?, etw, breakpoints?, hash_modules?, syscalls?, memory_dumps?: false \| {scope, max_region_bytes?, max_total_bytes?}}, seed?, library?: false \| {export?, call?: auto\|rundll32}, debug?: {break_at?: entry\|system\|none, break_on_exceptions?, breakpoints?: [static VA]}}` → `{plan: {run_id, provider, sample, host_commands, policy, policy_digest, warnings}, consent: {nonce, plan_digest, statement, requires_trusted_ack, expires_in_s}}` |
 | `runtime.start` | `{run_id, consent: {nonce, accept, trusted_program?}}` → run summary |
 | `runtime.discard` | `{run_id}` drops a prepared run |
 | `runtime.runs` | `{}` → `{runs: [RunSummary]}` |
@@ -133,17 +143,88 @@ Nothing executes without `runtime.prepare` → `runtime.start` with the returned
 | `runtime.events` | `{run_id, after?, limit?, kinds?, pid?, text?, categories?}` → `{events, next_after, more, dropped_from_view, source: live\|trace, status, last_seq}` |
 | `runtime.inspect` | `{run_id, what: modules\|threads\|memory_map}` → live items (running sessions only) |
 | `runtime.stop` / `runtime.cancel` | `{run_id}` → summary |
+| `runtime.debug` | `{run_id, cmd, ...}` → result of a debugger command on a run prepared with `debug` (see below) |
 | `runtime.destroy` | `{run_id}` → `{destroyed, verified, steps, errors}` |
 | `runtime.coverage` | `{run_id}` → covered blocks mapped onto the analysis (`functions[{entry, name, blocks, covered, covered_blocks}]`, totals) |
 | `runtime.compare` | `{a, b}` → comparison (environment, modules, coverage, API calls, exceptions, events, outcome, `comparable`, `same_behaviour`) |
 | `runtime.replay` | `{run_id}` → a new prepared run with identical inputs (`replay_of`) |
 | `runtime.audit` | `{run_id?}` → `{entries, chain_verified}` |
+
+#### Debugger (`runtime.debug`)
+
+A run prepared with `debug` starts suspended under the agent's debugger
+(ptrace on Linux, the Windows debug API on Windows, WoW64 included) and
+stops at the entry point (`break_at: entry`, default), at the loader's first
+breakpoint (`system`) or not at all (`none`). Static breakpoints are given as
+addresses of the analysed binary and armed as module offsets when the module
+loads. The debugger stops all threads together.
+
+Every change of state is pushed as the event `runtime.debug {run_id, state}`;
+`state` is `{state: starting|running|paused|exited, pid?, tid?, address?,
+reason?: entry|system|breakpoint|step|pause|exception|run_to|hardware|user_code|int3,
+symbol?, detail?, stop_id?, exit_code?}`. `stop_id` counts the stops of the
+session; a `running` state carries the stop it leaves. Events can arrive after
+a newer state was read: a client ignores states with a smaller `stop_id`.
+
+| `cmd` | Parameters → result |
+|---|---|
+| `state` | → current state |
+| `continue`, `step_into`, `step_over`, `step_out`, `pause` | → state after the request (the stop arrives as an event). With `wait_ms` (≤ 2000) the core waits for the next stop and answers `{state, snapshot}` (snapshot arguments in `snapshot`) — one round trip per step |
+| `run_to` | `{address}` |
+| `run_until` | `{addresses}`: run until any thread reaches one of them (temporary breakpoints, removed at the stop; reason `user_code`) |
+| `snapshot` | `{code_from?, code_to?, before?, count?, stack_count?, modules?}` → `{state, registers, code, stack, breakpoints, threads, modules}` in one call; `code` is null while the instruction pointer lies in `code_from..code_to` (rows the client has) |
+| `set_hardware_breakpoint` / `remove_hardware_breakpoint` | `{address, kind?: execute\|write\|access, size?: 1\|2\|4\|8}` / `{address}`: debug registers DR0–DR3 of every thread (new threads too); data breakpoints are aligned to their size; reason `hardware`, `detail` names the breakpoint |
+| `set_breakpoint` / `remove_breakpoint` | `{address, condition?, log?, silent?}` / `{address}`. Setting an existing breakpoint changes its condition and log. `condition`: stop only when not zero (registers, `$hits`, `$tid`, hex/`#dec`, `[ptr]`, `byte/word/dword/qword:[…]`, C operators). `log`: text with `{expr}` (hex), `{d:…}`, `{s:…}`, `{u:…}`, written as the event `runtime.debug` with `state: "log"` (`{tid, address, text}`) at each hit where the condition holds. `silent`: log only, never stop |
+| `enable_breakpoint` | `{address, enabled}` |
+| `breakpoints` | → breakpoints with address, enabled, symbol, `hits`, `condition`, `log`, `silent`; hardware ones with `hardware: {kind, size, slot}` |
+| `find_memory` | `{pattern, start?, end?, max?}`: hex bytes with `??` wildcards in the readable memory (at most 1 GiB per search, `max` default 1000) → `{matches: [{address, protect, path, symbol}], scanned, truncated}` |
+| `memory_regions` | → `{regions: [{base, size, protect, path}]}` |
+| `registers` | `{tid?}` → general registers, flags (debugger order), segments, x87, XMM, MXCSR, debug registers, `last_error`/`last_status` on Windows, each annotated with symbol or string |
+| `set_register` | `{tid?, name, value}` (flags by name, e.g. `ZF`) |
+| `read_memory` / `write_memory` | `{address, size}` / `{address, data_b64}`; reads show the original bytes under breakpoints |
+| `threads`, `select_thread {tid}`, `modules` | thread and module lists |
+| `disasm` | `{address, count?, before?}` → rows with address, bytes, text, symbol, comment, current-instruction and breakpoint marks |
+| `stack` | `{count?}` → stack rows with value, comment and return-address mark |
+| `annotate` | `{addresses, deref?, returns?, strings?}` → symbols, pointed-to values and strings |
 | `runtime.symbolize` | `{run_id, addresses}` → `{symbols: [{module, offset, symbol, displacement, provenance}], pdb: [status]}` |
 | `runtime.snapshots` / `runtime.snapshot.create` | `{provider, name?}` → snapshots of providers with `SnapshotCapability` |
 
 Event: `runtime.status {run_id, status}` on every status change.
 
 Runtime addresses in events and manifests are plain JSON numbers (user-space x86-64 addresses fit in 47 bits); raw argument values are hex strings.
+
+### Own machines (`machine.*`)
+
+| Command | Payload → result |
+|---|---|
+| `machine.status` | `{}` → `{guests, setup, engines, releases, language, options}`: the machines that are ready, a running setup with step and progress, how machines run on this computer and why a faster way is not available, the Windows versions on offer |
+| `machine.setup` | `{os: windows\|linux, release?, language?, x86 = true, disc?, wait?}` → `{started}`: downloads the official files, checks them and builds the machine. `disc` takes a machine disc that is already there |
+| `machine.cancel` / `machine.remove` / `machine.retry` | `{}` / `{id}` / `{}`: stop a setup; delete a machine; look again for faster ways to run machines |
+| `machine.screen` | `{run_id}` → `{png}`: the screen of a running machine, base64 |
+
+A ready machine is a provider like the others: `runtime.prepare` with `provider: "machine:windows"` or `"machine:linux"`.
+
+### Testing programs (`hunt.*`)
+
+Tests run only in VAST ETHER's own machines, without a network. `input` is `{via: file, name}`, `{via: stdin}`, `{via: arg, index}` or `{via: tcp\|udp, port}`.
+
+| Command | Payload → result |
+|---|---|
+| `hunt.plan` | `{binary_id}` → `{ways: [{title, why, input, args}], library, os, machine_ready}`: how input can reach this program |
+| `hunt.start` | `{binary_id, input, accept: true, args?, env?, files: [{name, data_b64 \| path}]?, library?, start_at?, modules?, guard = true, max_input = 8192, limit_ms = 1000, seeds?, dictionary?, seconds = 300, machines?, guided = true, until_found?, seed?}` → `{id, machines, notes}`. A seed is a text, a list of messages, or `{data_b64 \| messages_b64 \| path}`. `guided: false` is the same without knowledge about the code, for comparison |
+| `hunt.list` / `hunt.status` / `hunt.stop` | `{}` / `{id}` / `{id}`: phase, inputs, inputs per second, reached blocks, what was found with class, instruction, stack, deciding bytes and shortened input |
+| `hunt.input` | `{id, find? \| parent?, save_to?}` → `{size, data_b64, hex, text, pieces?, …}`: the input of a crash or of a kept parent |
+| `hunt.coverage` | `{id}` → `{blocks, reached, functions: [{function, entry, blocks, reached, missing}], addresses, modules}` |
+| `hunt.story` | `{id, find? \| parent? \| data_b64?}` or `{binary_id, input, accept: true, data_b64 \| messages \| pieces_b64, …}` → what happens with one input: functions, comparisons with the input bytes they depend on, library calls, end |
+
+### Claude Code (`claude.*`)
+
+| Command | Payload → result |
+|---|---|
+| `claude.status` | `{}` → `{allowed, listening, claude_code, server, entered, commands}` |
+| `claude.connect` | `{allow, enter?}` → status with `problem`: let `vether mcp` work in this window, and enter the plugin in Claude Code |
+| `claude.calls` | `{since}` → `{rev, running, calls: [{id, tool, title, kind, about, args, at, end, steps, …}]}`: what Claude did since `rev` |
+| `claude.note` | used by `vether mcp` itself |
 
 ## Research (`research.*`, M4)
 
@@ -175,7 +256,9 @@ See [VULN.md](VULN.md). Findings use `ve.finding/1`, campaigns `ve.validation/1`
 | Command | Params → result |
 |---|---|
 | `vuln.detectors` | `{}` → `{detectors: [{id, classes, description}], adapters: [{id, description}]}` |
-| `vuln.scan` | `{binary_id, detectors?: [id]}` → `{added: [id], updated: [id], stats: {functions_scanned, functions_skipped, functions_failed, drafts}, duration_ms}` (needs an analysed binary; merges by fingerprint; attaches relevant mitigations) |
+| `vuln.scan` | `{binary_id, detectors?: [id], seconds?}` → `{added: [id], updated: [id], stats: {functions_scanned, functions_skipped, functions_failed, drafts}, deep: {followed: {functions, roots, steps, inputs, cut, ms}, findings, eased}, duration_ms}` (needs an analysed binary; merges by fingerprint; attaches relevant mitigations; `seconds` limits how long values are followed through the program, 60 by default, 0 leaves it out; `eased`: findings of the quick rules that turned out to fit) |
+| `vuln.origin` | `{binary_id, addresses: [va], seconds?}` → `{seen: [{va, function, values: [{name, value, from, low, high}], checks, calls, sources}], not_reached: [va], followed}`: where the values used at an instruction come from, between which bounds they lie, and which checks and calls lie before An address inside a statement is answered at the statement that holds it; `instead` then lists `{asked, looked_at}`. |
+| `vuln.finding.add` | `{binary_id, address, class, severity, root_cause, impact?, evidence?, remediation?, confidence?, by?}` → `{added, updated}`: a finding you or Claude made by hand; it is kept with the others |
 | `vuln.findings` | `{binary_id?, status?}` → `{findings: [{id, class, title, cwe, severity, status, binary, location, confidence, detectors, evidence_count, evidence_kinds, reproductions, updated_at}], exploitability, statement}` |
 | `vuln.finding.get` | `{id}` → `{finding, campaigns}` |
 | `vuln.finding.update` | `{id, status?, severity?, notes?, evidence?}` → summary (`evidence` adds a `manual` item) |
@@ -288,28 +371,3 @@ See [PLUGIN_SDK.md](PLUGIN_SDK.md), [ADMIN_GUIDE.md](ADMIN_GUIDE.md) and [PROJEC
 | `plugin.enable` / `modules.set_enabled` | also switch on the installed extensions the item needs → `also_enabled` |
 | `symbols.overlay.get` / `symbols.overlay.set` | `{binary_id}` / `{binary_id, id, source, symbols: [[addr, size, name, kind]], analyze?}` |
 
-### Kernel research (`kernel.*`, needs the Kernel Research Extension)
-
-Without the extension every `kernel.*` command except `kernel.status` fails with a message naming it.
-
-| Command | Params → result |
-|---|---|
-| `kernel.status` | `{}` → `{unlocked, plugin, dependencies, modules [{id, ready, problem, applies_here}], tools, environments, sessions, host_os}` |
-| `kernel.image.import` | `{path, pdb?}` → `{binary_id, platform, identity, symbols {symbols, source}, notes}` |
-| `kernel.symbols.list` / `add` / `apply` | `{}` / `{binary_id, path, force?}` / `{binary_id, frames, addresses, slide?}` |
-| `kernel.env.list` / `save` / `remove` | `{}` / `{environment}` or `{symbol_dirs}` / `{id}` |
-| `kernel.env.start` / `stop` / `console` / `snapshot` | `{id}` / `{id}` / `{id, from, detect?}` → `{text, next, crashes}` / `{id, action: save\|load\|list, name}` |
-| `kernel.debug.open` / `call` / `close` | `{env_id \| host+port, backend: gdb\|kd, target?}` → `{session_id, …}` / `{session_id, op, symbol?, address?, …}` / `{session_id}` |
-| `kernel.crash.import` / `list` | `{text \| path, source?, env_id?}` / `{}` → `{groups, crashes}` |
-| `kernel.instr.analyze` | `{platform, binary_id \| path \| text, goals}` → `{analysis, fragment}` or `{plans}` |
-| `kernel.build.start` / `status` | `{source_dir, engine, fragment, jobs, confirm?}` (without `confirm`: the plan) / `{job}` |
-| `kernel.trace.import` / `get` | `{path \| text, format, binary_id?, title?}` / `{record_id, from, limit, query?, coverage?}` |
-| `kernel.iface.scan` | `{binary_id, base_binary_id?, scan?}` → `{interfaces, count, by_reachability}` (remote first) |
-| `kernel.fuzz.config` / `start` / `status` / `stop` / `import` | syz-manager configuration, start (`confirm`), job status, stop, crash import from the work directory |
-| `kernel.memory.map` / `object` | `{session_id}` → `{mappings, modules}` / `{session_id, type, address}` → `{fields, size, source}` |
-| `kernel.report.build` | `{title, summary?}` → `{markdown, html, record_id}` |
-| `kernel.records` / `kernel.record.delete` | `{kind?}` / `{record_id}` |
-
-`diag.selftest` `{out?}` → `{passed, failed, skipped, os_version, steps: [{name, status, detail, ms}]}`. It runs the main workflows with temporary data and writes `selftest-*.json`/`.md` (default: `<config>/selftest`).
-
-`project.save` now also returns `backup` (the copy taken before overwriting). `settings` gained `density`, `reduce_motion`, `crash_reports`, `onboarding_done` and `workspace_presets`. `vether serve` accepts `--config-dir`.

@@ -29,7 +29,7 @@ desktop      Symbolic Explorer, Path Tree, State & Constraints, Solver Metrics,
 | Interprocedural summaries (inputs, clobbers, stack delta, memory effects, callees) | `summary::summarize`, `summarize_all` (fixpoint rounds) | every field is `Labeled<T>{value, precision, assumptions}` |
 | External-call models | engine `CallModel` (`havoc`, `return_const`, `terminate`) | approximation recorded on the path |
 
-IR semantics are those of `ve.ir/1` ([IR.md](IR.md)); the symbolic engine is versioned separately as `ve.symex/1` (checkpoints and records carry it).
+IR semantics are those of `ve.ir/1` (the IR documentation); the symbolic engine is versioned separately as `ve.symex/1` (checkpoints and records carry it).
 
 ## 4.2 Symbolic and concolic execution
 

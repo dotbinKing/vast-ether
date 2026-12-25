@@ -36,6 +36,8 @@ Key components: `iced-x86` (MIT), `object` (MIT/Apache-2.0), `rusqlite` with bun
 | Z3 theorem prover (`solver/libz3.dll`) | MIT, Copyright (c) Microsoft Corporation | Taken unmodified from the official `z3-solver` wheel; licence text in `solver/LICENSE-Z3.txt` |
 | `solver/z3.exe` | same licence as VAST ETHER | Small SMT-LIB2 front-end over `libz3.dll` (`tooling/installer/windows/z3-shim.c`) |
 | Microsoft Visual C++ runtime (`solver/msvcp140*.dll`, `vcruntime140*.dll`, `vcomp140.dll`) | Microsoft Visual C++ Redistributable terms | Shipped with the Z3 wheel; required by `libz3.dll` |
+| `machine/vast-ether-machine.exe` and its firmware | GNU GPL version 2; linked: GLib (LGPL 2.1+), PCRE2 (BSD), libffi, pixman (MIT), zlib, SDL2 (zlib) | QEMU 9.2.4 changed for VAST ETHER, a separate program; changes, licence texts and source addresses in `machine/licences/`, build in `tooling/machine/` |
+| `machine/wimlib-imagex.exe`, `libwim-15.dll` | GNU GPL version 3 or later | wimlib 1.14 by Eric Biggers, unmodified, a separate program; source https://wimlib.net |
 | `WebView2Loader.dll` | Microsoft WebView2 SDK licence (BSD-style, redistributable) | Loader for the system Microsoft Edge WebView2 Runtime |
 | NSIS installer runtime | zlib/libpng licence | Installer only |
 

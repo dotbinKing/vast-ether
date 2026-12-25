@@ -229,7 +229,17 @@ The **Session Launcher** runs a sample only in an isolated provider, after a con
 
 ### Isolation backends
 
-*Settings → Isolation…* or *Manage backends* in the launcher opens **Isolation Backends**. It has one card per technology:
+*Settings → Isolation…* or *Manage backends* in the launcher opens **Isolation Backends**.:
+
+**VAST ETHER's own machines.** *Isolation Backends* starts with two cards: **Windows machine** and **Linux machine**. Press *Set up* once. VAST ETHER fetches the official files (Windows from Microsoft, Linux from Ubuntu) and builds a small machine from them; no other program, no licence key, no account and no administrator rights are needed. Afterwards every run starts a fresh machine in seconds and throws it away at the end.
+
+- The machine uses what the computer offers, fastest first: KVM (Linux), the Windows Hypervisor Platform or VirtualBox, and otherwise VAST ETHER's own processor emulation, which always works and is slower. The card says which one is in use; *Try again* repeats the check.
+- The Windows machine is Windows without a desktop shell: programs, services, network servers and simple windows work; programs that need the full desktop, .NET or the Store do not. Use Windows Sandbox or a virtual machine of your own for those.
+- Libraries a program needs are taken along from its folder and, on Windows, from this computer; the plan names them and says what was not found.
+- The machine has no network and sees nothing of this computer.
+- *Remove* deletes the files again.
+
+The other cards are software of the system or of other makers, one card per technology:
 
 | Family | Backends | Boundary |
 |---|---|---|
@@ -259,8 +269,8 @@ The launcher's *Isolation* section starts on **Automatic**. It picks the stronge
 
 Local execution is never chosen automatically. Every option stays selectable. Unavailable ones show the reason (not installed, no VM configured, wrong guest OS for this format).
 
-![Isolation backends](screenshots/m12-01-isolation.png)
-![Automatic choice in the launcher](screenshots/m12-02-launcher.png)
+
+
 
 **Heap analysis** (launcher option, module *Heap Analysis (dynamic)*) records every allocation and free, with return values: `malloc`/`calloc`/`realloc`/`free`, `RtlAllocateHeap`/`RtlFreeHeap`/`RtlReAllocateHeap`, and C++ `new`/`delete`. The *Heap* panel then shows:
 - double frees and invalid frees;
@@ -279,6 +289,109 @@ Copies are checked when the program calls the function. On Linux, glibc's optimi
 After importing, the *Obfuscation* and *Capabilities* panels show the unpacked code.
 
 Traces, coverage, memory maps, processes, syscalls and behaviour appear in their panels and can be replayed and compared. The host never executes samples.
+
+## 5a. Debugger
+
+VAST ETHER opens in a **CPU layout** modelled on classic debuggers: the CPU
+view (address, bytes, instruction, comment) with Registers beside it, Dump 1–5
+and the Stack below, and Pseudocode, Functions, Breakpoints, Locals and the
+other tools on the right. *Reset Layout* (command palette or Settings) brings it back.
+
+Without a running program the CPU view shows the static disassembly, starting
+at the entry point. **F2** (or a click in the left gutter) sets a breakpoint
+that is kept with the binary.
+
+**F9** starts the program **in isolation** (the recommended provider, after
+the usual consent dialog) and stops at its entry point. To choose the
+provider, tick *Debugger* in the Session Launcher. All threads stop together.
+
+| Action | Keys |
+|---|---|
+| Run / continue | F9 |
+| Step into / step over | F7 / F8 |
+| Run to return | Ctrl+F9 |
+| Run to cursor | F4 |
+| Pause | F12 |
+| Restart / stop | Ctrl+F2 / Alt+F2 |
+| Toggle breakpoint | F2 |
+| Run to user code | Alt+F9 |
+| Go to expression | Ctrl+G |
+| Find in memory | Ctrl+B |
+| Edit bytes / set new origin | Ctrl+E / Ctrl+* |
+
+- **CPU:** branch arrows in the side bar (the jump of the current or
+  selected instruction is highlighted; dashed when a conditional jump at the
+  instruction pointer is not taken — the info line says “Jump is taken” or
+  “Jump is not taken”). the current instruction is marked, calls and imports are named
+  (`<&printf>`), strings and pointers appear as comments.
+- **Registers:** general registers with what they point to, flags in the
+  usual order (click a flag to toggle it), segments, x87, XMM and debug
+  registers, and on Windows `LastError`/`LastStatus` by name. Double-click a
+  value to change it. The argument pane below shows the first arguments of
+  the calling convention.
+- **Stack:** return addresses are marked “return to …”.
+- **Dump 1–5:** five memory views; *Follow in Dump* from the CPU, the stack
+  or a register. The address field takes expressions. Right-click a byte for
+  a hardware breakpoint (write or access, 1–8 bytes) or to follow the
+  pointer stored there.
+- **Hardware breakpoints** (up to four, in the debug registers): *execute*
+  from the CPU's context menu, *write/access* from a dump byte or a stack
+  slot, or `bph EXPR [x|w|a] [1|2|4|8]` on the command line. They stop every
+  thread, including threads started later.
+- **Conditional and logging breakpoints:** *Edit breakpoint* (CPU context
+  menu, the Breakpoints view, or `bpcond`/`bplog`/`bptrace` on the command
+  line) sets a condition (`rcx == 2 && [rsp+8] != 0`, `$hits >= 10`) and a
+  log text (`open({s:rcx}) hit {d:$hits}`), written to Logs at each hit. *Log
+  only* turns it into a tracepoint that never stops. The agent checks
+  conditions itself, so a breakpoint that does not stop costs no round trip.
+  The Breakpoints view counts the hits.
+- **Find in memory** (Ctrl+B): text, UTF-16 text or hex bytes with `??`
+  wildcards, in all readable memory or one region (Memory Map → *Find in
+  this region*). Double-click a match to show it in a dump.
+- **Memory Map** while debugging: double-click a region to show it in Dump 1.
+- **Editing the running program:** *Edit bytes* (Ctrl+E) on an instruction or
+  a dump byte, *Fill with NOPs*, *Set new origin here* (Ctrl+*). Changes
+  apply to the running process only; to change the file use Patch at Cursor
+  outside a debug session.
+- **Watch:** expressions evaluated at every stop (kept per binary); changed
+  values are highlighted.
+- **Run to user code** (Alt+F9) leaves library code: the program stops as
+  soon as its own code runs again, whether a call returns into it or a library
+  calls one of its functions (callbacks such as `main`).
+- **Expressions** (Ctrl+G, the dump address, the command line): hex numbers
+  (`401000`, `0x401000`, `#16` decimal), registers, module names
+  (`kernel32`), function names of the program (`main`, `app.main`),
+  `+ - *`, parentheses and `[...]` to read a pointer — e.g. `[RSP+8]`,
+  `main+1A`.
+- **Threads, Call Stack, Modules, Breakpoints, Locals** (live values of the
+  decompiler's variables).
+- The **command line** above the status bar takes `bp`, `bc`, `bpcond`,
+  `bplog`, `bptrace`, `bph`, `bphc`, `g`, `t`, `p`, `rtr`, `pause`, `stop`,
+  `d`, `u`, `r`, `eval` and `thread`;
+  `help` lists them. The debugger's function keys work while it has focus.
+
+Linux (ELF) and Windows (PE32 and PE32+) programs can be debugged. The program
+never runs on the host itself.
+
+## 5b. Input testing
+
+*Input Testing* looks for inputs that make a program fail. It runs only in VAST ETHER's own machines.
+
+1. Choose how the input reaches the program: a file, standard input, an argument, or messages to a server's port. VAST ETHER suggests the ways that fit the program and says why; ways that work without logging in come first.
+2. Optional: examples of proper inputs, words of the format, files that have to lie beside the program.
+3. *Start.* The machine stops just before the program reads its input, keeps that moment as a snapshot, and tries inputs from there, thousands of them without a restart. Inputs that reach new code are kept and changed further; comparisons in the program tell which bytes have to change.
+
+While it runs, the panel shows inputs per second, reached blocks and what was found. A crash is run again to make sure, shortened to what is needed, and explained: the instruction, the kind of error, which bytes of the input decide about it and the way through the program. Crashes become findings with the input as evidence. *Follow* runs a single input and records its way: functions, comparisons, library calls.
+
+## 5c. Function emulation
+
+*Emulate this function…* (right-click in the disassembly, or the command palette) runs a single function by itself. VAST ETHER interprets it instruction by instruction, so no machine is needed and nothing runs on this computer. It works for Windows and Linux programs, 32- and 64-bit.
+
+- **What does it answer?** Give an input and 0 seconds: you see the answer, what was printed or sent and every buffer that changed. Good for decoders, checksums and parsers.
+- **Is it safe for every input?** Give it time: it tries other inputs, led by the code they reach. Every buffer lies alone with its exact size, so the first byte read or written beside it is noticed; so are overwritten return addresses, use after free, wrong frees, formats and commands from the input, and bytes that go out without ever being set.
+- Arguments are guessed from the pseudocode and can be changed: `buffer` (the input), `buffer:256` (in memory of that size), `text`, `wide`, `length`, `object` (contents made up when they are read), `zero:256`, `out:256`, `any`, or a number. What the function reads with `recv`, `read`, `fgets` and the like is the input as well.
+- What nobody described has to be made up. *Only if* says what a result rests on; check whether the program can bring it about.
+- Library functions are imitated, about 250 of them; others answer 0 and are listed. AVX instructions and exceptions of the program are not followed. A write that stays inside the same stack frame without touching its guard or return address is not noticed.
 
 ## 6. Research engines
 
@@ -318,15 +431,13 @@ Experiments run on worker processes or on remotes you register (*Remotes*).
 - They are grouped into binary formats, architectures, analysis and dynamic analysis.
 - Each module has a switch.
 - Built-in modules are always listed.
-- Installable format modules add file formats, e.g. **Mach-O** and **raw code / shellcode** from the native source.
+- Installable format modules add file formats, e.g. **raw machine code** (shellcode) from the native source.
 
 **Plugins** add functions or looks. None is installed with VAST ETHER; the native source offers among others:
 - **IOC extractor**: URLs, domains, IPs, e-mail, Tor addresses, paths, named pipes, registry keys, hashes, Bitcoin/Ethereum/Monero wallets and user agents; common benign infrastructure is marked. Saves CSV, JSON and a STIX 2.1 bundle.
 - **Disassembler export**: your functions, renames and comments as scripts for IDA Pro, Ghidra, Binary Ninja and rizin/radare2, and as an x64dbg database — rebased automatically.
 - **CTF helper**: finds flags (plain, Base64, hex, ROT13, reversed, single-byte XOR) and rebuilds character checks and stack strings.
 - **Themes**: Crystal Clear, Anti-Matter, Bytes from Hell, Gray Crow, the classic themes (Rage, Green Goblin) and the Neon theme pack (section 2, *Themes*).
-- **Entropy** and **API risk** reference plugins.
-- The **Kernel Research Extension** (section 10a).
 
 Plugins that earlier versions installed automatically stay installed after an update and can now be removed.
 
@@ -352,31 +463,6 @@ Plugin management:
 
 A plugin that fails three times in a row is switched off automatically. To write plugins, see [PLUGIN_SDK.md](PLUGIN_SDK.md).
 
-## 10a. Kernel Research (optional extension)
-
-The **Kernel Research workspace** comes with the **VAST ETHER – Kernel Research Extension**. Choose it in *Modules & Plugins → Get extensions*; the install dialog lists the modules it needs (Linux kernels, Windows kernels, GDB debugging and, on Windows, KD debugging) with their permissions and signers, and installs them in one go. Then *Activate* it (the modules are switched on with it). Afterwards the workspace appears in the activity bar (circuit icon) and as *Open Kernel Research Workspace* in the command palette. Removing a module the extension needs is refused while the extension is installed.
-
-**Overview.** Status of the extension, its modules and the tools on this computer (QEMU, Docker/Podman, kd.exe), counts of the research records, and the workflow.
-- *Images & symbols*: import a bzImage (decompressed; symbols recovered from kallsyms), a vmlinux, a kernel module, a Windows driver or ntoskrnl.exe. Add symbols from System.map, `/proc/kallsyms`, a vmlinux with symbols or a PDB; they are named into the binary and the analysis runs again with them. Symbol folders are searched for matching PDBs and vmlinux files.
-- *Environments*: test kernels in virtual machines only. A **QEMU** environment is started by VAST ETHER without network (unless you choose QEMU user networking), with a disposable disk and the GDB stub on 127.0.0.1; *stop at reset* lets you attach before the kernel boots. Snapshots are saved and loaded through QEMU's monitor. **Hyper-V, VirtualBox and VMware** VMs are reverted to their clean snapshot and debugged over KDNET or a serial pipe. The console is shown live; crash and sanitizer reports on it are added to *Crashes* automatically.
-- *Instrumentation*: which of KASAN, KCSAN, KMSAN, UBSAN, lockdep, KCOV, KFENCE, kmemleak and KGDB a kernel was built with (from its embedded configuration, a `.config`, or its symbols), and a configuration fragment for the ones you choose, with conflicts (e.g. KASAN with KMSAN) checked. *Build in a container* builds the instrumented kernel from a source tree with Docker or Podman without network; every command is shown before it runs. For Windows: Driver Verifier, kernel debugging and ETW commands for the test VM.
-
-**Interface Explorer.** The attack surface of a kernel image, module or driver: socket protocols, packet handlers, netfilter hooks, file and device operations, ioctls, sysfs/procfs, Windows IRP dispatch routines and IOCTL codes with the device's access rules. Each interface is classified by reachability — *remote*, *guest*, *adjacent*, *local*, *physical*, *privileged* — and authentication; **interfaces reachable from the network before authentication come first**, so likely remote attack paths are visible without going through everything else. Filter by reachability, switch to the graph (trust boundary → interface → handler), and open any handler in the control flow graph or disassembly. *Reaches* counts the functions a handler can call.
-
-**Crash Analyzer.** Paste or import kernel logs, oopses, KASAN/KCSAN/KMSAN/UBSAN/lockdep reports, syzkaller reports, `!analyze -v` output or Windows kernel dumps. Reports are grouped by signature, rated (critical/high/medium/low) and marked *remote* when a network-reachable entry point is on the stack. Every frame opens in the disassembly, the CFG or the hex view of the matching binary.
-
-**Debugger.** Attach to a running environment (GDB remote: QEMU gdbstub or KGDB) or to KD (`net:…`, `com:…`, `dump:<path>` on Windows). Registers and stack frames are named with the kernel's symbols. Breakpoints and watchpoints by symbol or address, continue, break, step, and *Record path*, which single-steps and stores the path for the Path Traveller.
-
-**Trace & Path Traveller.** Recorded paths, ftrace (function, function_graph), KCOV/rawcover PCs and ETW traces (tracerpt CSV). Step forward and backward, over calls, or jump with the slider; the current event is followed in the CFG, disassembly, pseudocode or hex view. *Coverage on CFG* highlights every block the trace touched.
-
-**Memory Explorer.** With a debug session: the guest's page mappings with their kernel regions, the loaded modules, and kernel objects decoded with their type layout from BTF, DWARF or PDB (e.g. `task_struct` at `init_task`). Pointers are followable.
-
-**Fuzzing.** A syz-manager configuration from a QEMU environment, focused on network-reachable paths (TUN packet injection) or all syscalls; start and stop syz-manager (its web page stays on 127.0.0.1), and import its crashes with reproducers.
-
-**Reports.** A Markdown or HTML report with the environments and their exact command lines, image hashes, instrumentation, the network-reachable attack surface, crash groups with stacks and reproducers, traces and debug sessions.
-
-All results are research records saved with the project. Backends that are not available on this computer (for example KD on Linux) are marked as such.
-
 ## 11. Data and privacy
 
 *Settings → Data & Privacy* shows:
@@ -397,11 +483,22 @@ All results are research records saved with the project. Backends that are not a
 | Disassembly ↔ graph | Space |
 | Pseudocode | F5 |
 | Explain | F1 |
-| Rename function / project | N / F2 |
+| Rename function / project | N / Shift+F2 |
+| Debugger: run, step into, step over, run to return | F9, F7, F8, Ctrl+F9 |
+| Toggle breakpoint | F2 |
 | Comment / note / bookmark | Shift+; / Ctrl+Shift+N / Ctrl+D |
 | Patch at cursor | Ctrl+E |
 | Cross-references | X |
 | Highlight selection (hex, disassembly) | H (Shift+H removes) |
 | Settings | Ctrl+, |
+
+## 13. Claude Code
+
+*Settings → Claude Code* lets Claude Code work with VAST ETHER: read code, follow values, start runs and tests in the isolated machines, debug, comment and record findings. The plugin comes with VAST ETHER (`vether mcp`, more than 50 tools).
+
+- *Allow and connect* enters the plugin in Claude Code, if it is installed; otherwise the panel shows the two commands. Restart Claude Code afterwards.
+- While VAST ETHER is open, Claude works in this window, in the same project. What it does is listed under *Analysis Jobs* (click the status bar while it works). While it is closed, `vether mcp` works by itself.
+- Claude cannot install software, trust plugins, change settings or delete projects; that stays with you. Programs start only in isolation, never on this computer itself.
+- Switch it off at any time; the connection is local (127.0.0.1) and needs a key that changes with every start.
 
 See also [TROUBLESHOOTING.md](TROUBLESHOOTING.md) and, for administrators, [ADMIN_GUIDE.md](ADMIN_GUIDE.md).

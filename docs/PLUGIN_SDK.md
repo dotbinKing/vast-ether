@@ -6,15 +6,15 @@ Plugins add analysis to VAST ETHER. A plugin is a **separate program**, written 
 |---|---|
 | Host: manifest, packages, signatures, registry, runner, conformance | `crates/ve-plugin` |
 | Rust SDK | `crates/ve-plugin-sdk` |
-| Reference plugins | `plugins/ve-plugin-reference` (Rust, byte entropy), `plugins/python-api-risk` (Python, no SDK); installed copies of the guide, template and Python example are in `plugin-sdk\` of the installation folder |
-| Template | `plugins/template-rust` |
+| Reference plugins | `plugins/examples/ve-plugin-reference` (Rust, byte entropy), `plugins/examples/python-api-risk` (Python, no SDK); installed copies of the guide, template and Python example are in `plugin-sdk\` of the installation folder |
+| Template | `plugins/examples/template-rust` |
 | Tools | `vether plugin keygen`, `vether plugin pack`, `vether plugin check`, `vether plugin inspect` |
 | UI | **Plugins** panel (activity bar → plug icon) |
 
 ## 1. Quick start (Rust)
 
 ```sh
-cp -r plugins/template-rust my-plugin && cd my-plugin
+cp -r plugins/examples/template-rust my-plugin && cd my-plugin
 # edit plugin.toml (id, name, permissions) and src/main.rs
 cargo build --release
 cp target/release/my-ve-plugin.exe .        # next to plugin.toml
@@ -72,16 +72,13 @@ any = ["python3", "plugin.py"]     # fallback for every platform
 timeout_ms = 10000                 # 1 … 120000 per call
 memory_mb = 256                    # 16 … 4096
 
-[contributes]                      # API 1.1, optional
-workspaces = ["kernel"]            # unlocks a workspace (currently: kernel)
-
 [[dependencies]]                   # API 1.1, optional, repeatable
-id = "ve.module.kernel-linux"      # plugin or module id
+id = "ve.module.shellcode"         # plugin or module id
 kind = "module"                    # optional; plugin or module (looked up in both)
 version = ">=1.0.0"                # semver requirement
 optional = false                   # optional dependencies are offered, not forced
 platforms = ["windows"]            # optional: only needed on these OSes
-purpose = "Linux kernel images"    # shown in the install dialog
+purpose = "Raw machine code"       # shown in the install dialog
 ```
 
 Unknown fields are rejected, so a typo cannot silently change the meaning of a manifest.
@@ -149,8 +146,6 @@ Hooks in the session group (`debug.session`) run one long-lived process instead 
 ```
 
 The process is killed when the session is closed or the host exits. In Rust, `ve_plugin_sdk::serve(id, version, hooks, handler, open)` with a `SessionHandler` does the framing.
-
-Kernel hooks (API 1.1): `kernel.command` (plugin; the extension's own operations), `kernel.platform` (module; one `op` per call, e.g. `identify`, `symbols`, `interfaces`, `crash.parse`) and `debug.session` (module; a debugger session).
 
 ### Output
 
@@ -253,9 +248,8 @@ and are listed under *Modules & Plugins → Modules*. Package them as
   Addresses may be numbers or `0x…` strings. The host checks every range
   against the file. Format modules are asked only for files that are not PE
   or ELF, in the order they were installed.
-- Reference modules ship with VAST ETHER: **Mach-O** (`ve.module.macho`) and
-  **raw code / shellcode** (`ve.module.shellcode`, files `.sc`, `.shellcode`,
-  `.bin`, `.raw`, base address in the name as `@0x400000`). Their sources are
+- Example: **raw code / shellcode** (`ve.module.shellcode`, files `.sc`, `.shellcode`,
+  `.bin`, `.raw`, base address in the name as `@0x400000`). Its source is
   in `modules/ve-module-formats/`.
 
 **Visual plugins** add themes and need no program:
@@ -277,7 +271,7 @@ The themes (`vast-ether.theme/1`) appear in *Settings → Appearance* while the
 plugin is switched on. Themes may use translucent colours (`#rrggbbaa`), the
 glass blur `effect.blur` (0–40px), the signal strength `effect.glow` (0–1) and
 the background lights `color.bg.aura1` / `color.bg.aura2` / `color.bg.aura3`.
-Example: `plugins/ve-theme-pack/`.
+Example: `themes/extra/neon-pack/`.
 
 **Animated themes (plugin API 1.2).** A theme can switch on a background that
 VAST ETHER draws itself behind the panels; the theme only chooses it, so it
@@ -298,17 +292,17 @@ pointer (1.0.1+), and nothing happens on clicks:
 
 Use translucent surfaces (`color.bg.surface` with alpha) so the background
 shows through. Users can switch the animation off; with reduced motion it
-stands still. Examples: `plugins/ve-theme-anti-matter/`,
-`plugins/ve-theme-bytes-from-hell/`, `plugins/ve-theme-gray-crow/`,
-`plugins/ve-theme-crystal-clear/` (`api = "1.2"`, so older versions of VAST
+stands still. Examples: `themes/extra/anti-matter/`,
+`themes/extra/bytes-from-hell/`, `themes/extra/gray-crow/`,
+`themes/extra/crystal-clear/` (`api = "1.2"`, so older versions of VAST
 ETHER ask for an update instead of ignoring the effects). A theme may also
 carry a one-line `description`.
 
 **Any language.** The entry can start an interpreter: `["python3",
 "plugin.py"]`, `["node", "plugin.js"]`, … The plugin is offered once the
 interpreter is on `PATH`. Until then it is listed as "cannot run on this
-computer" with the reason. Templates: `plugins/python-api-risk` (Python, no
-SDK), `plugins/template-rust`.
+computer" with the reason. Templates: `plugins/examples/python-api-risk` (Python, no
+SDK), `plugins/examples/template-rust`.
 
 **Publishing.** See [EXTENSION_SOURCES.md](EXTENSION_SOURCES.md):
 `vether plugin index <folder>` writes the `index.json` for a GitHub repository
@@ -316,4 +310,4 @@ SDK), `plugins/template-rust`.
 
 ## 10. Writing a plugin without the SDK
 
-See `plugins/python-api-risk/plugin.py`: about 80 lines with no dependencies. Read stdin, dispatch on `method`, write one JSON line.
+See `plugins/examples/python-api-risk/plugin.py`: about 80 lines with no dependencies. Read stdin, dispatch on `method`, write one JSON line.
