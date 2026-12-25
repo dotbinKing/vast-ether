@@ -1,5 +1,76 @@
 # Changelog
 
+## 1.2.0 — 2026-12-25
+
+### Added — own machines
+- **VAST ETHER brings its own machines for Windows and Linux programs.** *Isolation Backends* sets each up with one click from Microsoft's and Ubuntu's official files: no other software, no licence key, no administrator rights. They run through KVM, the Windows Hypervisor Platform, VirtualBox or VAST ETHER's own processor emulation, whichever is there; the card says which and why. A run starts a fresh machine and leaves nothing behind.
+- Libraries a program needs are taken along from its folder and from this computer; the plan names them and says what is missing.
+- Installed virtualization software is found where it really is (registry, usual folders), and each backend says what exactly keeps it from being used.
+
+### Added — testing
+- **Input Testing:** looks for inputs that make a program or a network server fail. It starts every try from a snapshot just before the input is read, keeps inputs that reach new code, solves comparisons, and repairs lengths and checksums. Crashes are confirmed, shortened and explained: kind of mistake, instruction, deciding bytes, way through the program. They become findings.
+- **Follow the input:** what a program does with one input, every comparison with the bytes it depends on.
+- **Function Emulation:** a single function (32- and 64-bit, Windows and Linux) interpreted with exact bounds around every buffer: what it answers for an input, or what goes wrong with other ones.
+
+### Added — analysis
+- **Values are followed through the whole program**, across calls: where they come from, which checks they pass, whether the access fits. A finding shows the way of the data step by step and whether it can be reached without logging in. What turns out to fit is rated down.
+- `analysis.routes`, `analysis.tree`, `analysis.code_search`, `analysis.fields`, `analysis.emulate`, `vuln.origin`, `vuln.finding.add`.
+- **Large programs:** the vulnerability scan keeps the time it is given, uses all processors and goes on where it stopped when it is asked again. Functions with thousands of blocks or unrolled hash rounds no longer take minutes or run out of memory.
+- **Far fewer false reports.** Function beginnings come from the exception tables of ELF files as well; jump tables end where the function ends; functions with any number of arguments, filling and copying in one instruction (`rep stos`, `rep movs`) and loops that read until everything is there are understood. Lifetime, uninitialised-value and format rules check that a way through the function really exists before they report it.
+- Symbolic execution goes through jump tables and tables of values.
+- Pseudocode for more vector code; calls that never return end a block; Windows functions of 32-bit programs clean up the stack correctly more often.
+
+### Added — Claude Code
+- **MCP server and plugin** (`vether mcp`, 56 tools). *Settings → Claude Code* connects it. Claude works in the open window, in the same project; its calls are listed under *Analysis Jobs*. Installing, trusting plugins, settings and deleting projects stay with the user; programs run only in isolation.
+
+### Removed
+- **Kernel research** left VAST ETHER: the workspace, its commands (`kernel.*`), the extension and its modules. VAST ETHER is for applications on Windows and Linux. Settings and projects of earlier versions open as before.
+- The Mach-O module and the two example plugins are no longer offered; the examples stay in the source under `plugins/examples/`.
+
+### Changed
+- The extension source has folders for plugins, modules and themes; `vether plugin index` reads them.
+- The installer always includes the agents and the machine program, and replaces `vether.exe` even while Claude Code uses it.
+
+### Fixed
+- Windows programs had no working network, COM or registry-based services inside the agent because the system folder was not passed on.
+- "Checks for a debugger" was reported for harmless uses of `NtQueryInformationProcess`.
+- Two mistakes from the same source in one function were merged into one finding.
+- The address of a stack variable that is handed from one block to another was missing in the pseudocode.
+- On x64 Windows, the parts of a function described separately in the exception table were taken for functions of their own.
+
+## 1.1.0 — December 2026
+
+### Added — debugger
+- **Live debugger for ELF and PE programs.** A program started in isolation can be stopped at its entry point, run to breakpoints, single-stepped (into, over, to return, to cursor), paused and restarted. All threads stop together. Linux uses ptrace; Windows uses the debug API, including 32-bit programs under WoW64. Command `runtime.debug`; state changes arrive as the event `runtime.debug`.
+- **CPU layout as the default workspace:** a CPU view in debugger style (address, bytes, instruction, comment; uppercase notation, `<&import>` names, string and pointer comments), Registers (flags, segments, x87, XMM, MXCSR, debug registers, LastError/LastStatus, editable), an argument pane, the Stack with return addresses, Dump 1–5, Breakpoints, Threads, Call Stack, Modules and Locals with live values; a debugger toolbar, a command line (`bp`, `g`, `t`, `p`, `rtr`, `d`, `u`, `r`, …) and the debug state in the status bar. The listing uses a compact monospace font (Lucida Console / Consolas); themes are unchanged.
+- **Static breakpoints:** set before the program runs (F2 or the gutter), kept per binary and armed when the module loads.
+- Session Launcher: a *Debugger* option for every provider; debug sessions may last up to 24 hours.
+- **Hardware breakpoints** (DR0–DR3): execute, write and access, 1–8 bytes, for every thread including new ones; from the CPU and dump context menus, a stack slot, or `bph`/`bphc`. Linux and Windows (also 32-bit programs).
+- **Run to user code** (Alt+F9): temporary breakpoints on every function of the program and on the return addresses on the stack, so callbacks from libraries (e.g. `main` from the C runtime) stop too.
+- **Expressions** in Ctrl+G, the dump address and the command line: hex, registers, module and function names, `+ - *`, `[pointer]`; live preview while typing. New commands `eval`, `bph`, `bphc`; `r REG=EXPR`.
+- **Branch arrows** in the CPU side bar (live and static), with “Jump is taken / not taken” for the current instruction.
+- Dumps: select bytes, hardware breakpoints and pointer following from the context menu, expressions as address.
+- Faster stepping: one request per step — the core waits for the stop and answers with registers, stack, breakpoints, threads and (only when needed) code. `runtime.debug` `snapshot`, `wait_ms`, `run_until`, `stop_id`.
+- Exception stops say what was accessed (“writing 10”, SIGSEGV “at 10”).
+- **Conditional and logging breakpoints** with hit counters and tracepoints (log only), evaluated in the agent: registers, `$hits`, `$tid`, memory reads, C operators; log texts with `{expr}`, `{d:…}`, `{s:…}`, `{u:…}`. Dialog, Breakpoints view, `bpcond`/`bplog`/`bptrace`.
+- **Find in memory** (Ctrl+B): text, UTF-16 or hex with `??` wildcards, in all readable memory or one region; `runtime.debug` `find_memory`, `memory_regions`.
+- **Memory Map** follows regions into the dump and searches them during a debug session.
+- **Editing the running program:** Edit bytes (Ctrl+E), Fill with NOPs, Set new origin here (Ctrl+*). Ctrl+E outside a paused session still patches the file.
+- **Watch** view: expressions evaluated at every stop, kept per binary.
+
+### Changed
+- **Renaming the project** moved from F2 to **Shift+F2**; F2 now toggles a breakpoint.
+- Layout version 12: saved layouts from earlier versions are replaced by the CPU layout once.
+- Lists in background tabs (e.g. Disassembly) now jump to the cursor when they are shown.
+- Function keys (F2–F12) work while a text field has focus, e.g. F9 from the debugger's command line.
+
+### Fixed
+- The trap flag the debugger sets internally is no longer shown in the flags (Windows).
+- The debugger's stop message and the CPU info line show function, section and file offset again (`analysis.resolve` was called with the wrong field).
+- The toolbar's “Run to user code” ran to the analysis cursor.
+- Register values above 2^53 were rounded when edited (now passed as hex).
+- Data addresses after the last function of a module no longer show as “function+offset” (functions end at their size).
+
 ## 1.0.1 — 2026-12-13
 
 ### Added — themes
