@@ -76,6 +76,22 @@ Since 0.6.1 the decompiler also resolves `mov rax, [import slot]; call rax` (Min
 
 On system binaries (`/usr/bin/ls`: 280 functions, 6 findings; `gzip`: 140 functions, 5 findings) the remaining findings are mostly heuristic hits that need review. That is why static findings start at low/medium confidence.
 
+## Deep search (`ve.deep`)
+
+`crates/ve-vuln/src/deep` walks through the program function by function with symbolic values: registers, stack, heap blocks and globals with exact bounds, conditions of the way so far, known bits, order of values. Calls are followed into the program's own functions (each with its own step budget); library functions are modelled (`known.rs`). A finding names the way that leads there.
+
+Besides memory errors, integer errors, format strings and uninitialised values it reports: division by zero, invalid free, memory and resource leaks, dangling pointers to the stack, unsafe signal handlers, uncontrolled recursion, external control of settings, writes in front of a block, command injection, unchecked reads and unchecked impersonation. Confidence is lowered on long ways, for guessed sizes, and where the size of a block is calculated separately. The same cause is reported once.
+
+**Measured** with `examples/scan`:
+
+| | 1.3.0 | 1.4.0 |
+|---|---|---|
+| Juliet C (NIST), 1504 tests, found | 226 (15 %) | 686 (46 %) |
+| reports on the repaired variants of the same tests | 61 | 49 |
+| 20 mature Linux and Windows programs, findings with confidence ≥ 0.5 | 376 | 428 |
+
+The last row counts what a user has to look at, nearly all of it harmless; it grew because more code is reached. Not found yet: many cases with wide characters on Windows, overflows behind `rand`, leaks through globals, floating-point errors. `tests/deep.rs` holds one small function per kind and the repaired program, which must stay clean.
+
 ## Crash and sanitizer triage (`triage`)
 
 `vuln.triage {run_id}` reads a sealed run's events. Parsed diagnostics:

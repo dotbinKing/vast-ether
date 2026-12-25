@@ -164,22 +164,30 @@ How the ranking works:
 
 - **Notification.** When an analysis finishes and the binary is obfuscated, a notification names the techniques. *Show* opens the panel.
 - **Signals.** The activity-bar icon glows, and pulses for critical findings. Disassembly rows with a finding get a coloured dot; click it to open the panel.
+- **Score.** 0 to 100, from findings that are at least *likely*. What compilers and installers produce themselves is recognised and does not count.
 - **Overview.** *Insights → Overview* also lists the obfuscation level once the check has run.
 
 | Technique | How it is found | What is resolved |
 |---|---|---|
 | Packer / protector | section names (UPX, VMProtect, Themida, …), `UPX!` marker, near-random code, few imports | which packer, and the next step |
 | Virtualised code | a loop that fetches a byte and dispatches through a table | the opcode fetch and dispatcher |
-| Control-flow flattening | a state variable written with constants and compared in a dispatcher | the state → block table, the original edges, patches |
-| String encryption | loops that transform bytes and write them back | the decoded strings |
-| API hashing | constants that equal hashes of API names; PEB reads; hash loops | the API names |
-| Opaque predicate | a branch that depends on input through a product, but never changes outcome | which way it always goes; a patch |
+| Control-flow flattening | the shape: one block that nearly all others return to, and a state that decides where it goes on; also with a jump table or a calculated state | the state → block table, the original edges, patches |
+| String encryption | loops that transform bytes and write them back, also in a function of their own that is called for many texts | the decoded strings |
+| API hashing | constants that equal hashes of API names (32 and 64 bits); PEB reads; hash loops | the API names |
+| Opaque predicate | a branch that depends on input, but never changes outcome; proven where the arithmetic allows it, otherwise tried out | which way it always goes; a patch |
 | Anti-disassembly | overlapping instructions, `jz`+`jnz` to one target, constant branches over junk bytes | the real path; patches |
 | Hidden control transfer | `push X; ret`, `call $+5; pop` | the real target; a patch |
 | Mixed boolean-arithmetic | dense mixes of logic and arithmetic | an equivalent simple expression, e.g. `eax = edi + esi` |
 | Stack strings | text written onto the stack from constants | the text |
 | Encoded data | Base64 / hex strings | a decoded preview (embedded executables are flagged) |
 | Self-modifying code | stores into executable sections | the locations |
+| Anti-debugging | system functions that ask for a debugger, marks in the process block, time between two points, exceptions of its own | the place of each check |
+| Anti-VM / anti-sandbox | processor answers, names of drivers and services, addresses of network cards | the place of each check |
+| Direct system calls | a `syscall` instruction in the program itself | the number, where it is a constant |
+| Self-check of code | a loop that adds up the program's own code | the range that is checked |
+| Junk code | instructions without any effect between the real ones | the places |
+| Embedded cryptography | tables, constants and loops of known ciphers; RC4, TEA, own Base64 alphabets | the method, and where the plain data stands afterwards |
+| Unusual file layout | entry point outside the code, sections that are filled at run time, data behind the end; carriers such as PyInstaller and NSIS | what the file is put together from |
 
 **Using the panel**
 - Filter by technique (the chips) or by severity. Hover a technique to see its explanation.
@@ -191,7 +199,7 @@ How the ranking works:
 - Nothing is executed natively.
   - String decoders are interpreted instruction by instruction in VAST ETHER's own IR evaluator, on the static data of the file, with a step limit. Library calls inside a decoder are modelled (allocation, copies, string length) or skipped.
   - Strings that are only built from run-time input stay hidden; an isolated run shows them.
-- Opaque predicates and MBA are checked on randomized states. That is strong evidence, not a proof.
+- Opaque predicates are proven where the arithmetic allows it; the finding says so. The others, and MBA, are checked on randomized states. That is strong evidence, not a proof.
   - Linear comparisons (`== 3`, `<= 9`) are deliberately not reported, because random values rarely hit such narrow cases.
 - Packed and virtualised code is identified, not unpacked. Use an isolated run, and for UPX the official `upx -d`.
 - Large binaries are scanned within limits; the summary says when results are incomplete.
@@ -200,9 +208,21 @@ How the ranking works:
 
 *Capabilities* (shield icon) describes behaviour in plain terms — "inject code via a remote thread", "persist via a Run registry key", "encrypt data with AES" — and maps it to **MITRE ATT&CK** and the **Malware Behavior Catalog (MBC)**. It is the built-in module `ve.analysis.capabilities`.
 
-- 84 built-in rules cover anti-analysis, collection, communication, cryptography, process injection, file system, persistence (Windows and Linux), registry, discovery, privilege escalation, defense evasion, impact and run-time linking.
+- 252 built-in rules cover anti-analysis, collection, communication, cryptography, process injection, file system, persistence (Windows and Linux), registry, discovery, credentials, privilege escalation, containers and cloud, impact and run-time linking. They also use what the obfuscation analysis has found: decoded texts and functions behind hashes count like visible ones.
 - Each capability lists the functions where it matched and the **evidence** (the APIs, strings, constants or code characteristics that satisfied the rule). Click a function to open it.
-- The ATT&CK overview at the top groups everything by technique; hover a technique for its explanation.
+- What ordinary programs do as well (start a program, delete a file, load a library) is marked and comes last.
+
+**The ATT&CK matrix** at the top shows the techniques of this program under their tactics (ATT&CK version 20.2; older numbers in your own rules are translated). The colour says how well each is shown:
+
+| | |
+|---|---|
+| Seen in a run | a recorded run of this program did it |
+| Likely | the parts stand together in one function, or two independent signs point to it |
+| Possible | the code can do it; read the function to learn when and why |
+| Common | ordinary programs do the same; hidden until you tick *Show what ordinary programs do as well* |
+
+
+Click a technique to see what it rests on, with the way to the function or to the run. *Save as Navigator layer* writes a file for MITRE's ATT&CK Navigator.
 
 **Your own rules.** Put TOML files into the `rules` folder of the VAST ETHER configuration directory. A rule with the same `id` replaces the built-in one.
 
@@ -211,11 +231,11 @@ How the ranking works:
 id = "custom/beacon"
 name = "beacon to the C2 every minute"
 namespace = "communication/c2"
-attack = ["Command and Control::Application Layer Protocol [T1071]"]
+attack = ["T1071"]
 match = "api:Sleep & (api:InternetOpenUrl | api:WinHttpSendRequest) & char:loop"
 ```
 
-Terms: `api:`, `string:"…"`, `const:0x…`, `char:` (`nzxor`, `loop`, `tight-loop`, `peb`, `rdtsc`, `cpuid`, `int3`, `syscall`, `indirect-call`, `stack-string`) and, for `scope = "file"`, `import:`, `export:`, `section:`, `format:`. Operators: `!`, `&`, `|`, parentheses and `N of (a, b, c)`.
+Terms: `api:`, `string:"…"`, `const:0x…`, `char:` (`nzxor`, `loop`, `tight-loop`, `peb`, `rdtsc`, `cpuid`, `int3`, `syscall`, `indirect-call`, `stack-string`, and `obf-` with a technique of the obfuscation analysis such as `obf-packer`) and, for `scope = "file"`, `import:`, `export:`, `section:`, `format:`. Operators: `!`, `&`, `|`, parentheses and `N of (a, b, c)`. `scope` is `function` (default), `calls` (the function together with those it calls, two levels deep) or `file`. `attack` takes the plain number; `common = true` marks what ordinary programs do as well.
 
 ## 4d. Binary Diff
 
@@ -285,7 +305,7 @@ The launcher's *Isolation* section starts on **Automatic**. It picks the stronge
 Local execution is never chosen automatically. Every option stays selectable. Unavailable ones show the reason (not installed, no VM configured, wrong guest OS for this format).
 
 
-
+**Heap analysis with one button.** Open *Heap*, give arguments if the program needs some, and press *Run with heap analysis*. The panel shows with ticks what a heap analysis needs (an analysed program, a place to run it, the recording of the heap) and names what is missing and how to get it. Every run records the heap unless you switch it off in the launcher; debugging sessions do not by themselves. The run picker marks the runs that have it. A heap can only be seen while a program runs, so without an isolated machine there is no heap analysis.
 
 **Heap analysis** (launcher option, module *Heap Analysis (dynamic)*) records every allocation and free, with return values: `malloc`/`calloc`/`realloc`/`free`, `RtlAllocateHeap`/`RtlFreeHeap`/`RtlReAllocateHeap`, and C++ `new`/`delete`. The *Heap* panel then shows:
 - double frees and invalid frees;

@@ -1,5 +1,38 @@
 # Changelog
 
+## 1.4.0 — 2026-12-25
+
+### Added — finding weaknesses
+- **The deep search finds about three times as many mistakes.** On 1504 test programs of the public Juliet suite of NIST it finds 686 instead of 226, and reports 49 instead of 61 mistakes in the repaired versions of the same programs.
+- New kinds: division by zero, releasing memory that was not allocated, files and memory that are never released, pointers to a stack frame that is gone, unsafe signal handlers, recursion without an end, settings controlled from outside, writes in front of a block, command text from outside, uninitialised values across functions.
+- Conditions of several parts, loops and switches in debug builds, wide characters, functions with any number of arguments and libraries linked into the program are followed.
+- The same mistake is reported once with all its places. Long or guessed ways lower the confidence.
+
+### Added — obfuscation
+- **Seven more techniques:** anti-debugging, anti-VM, direct system calls, self-checks of code, junk code, embedded cryptography (AES, RC4, TEA, own Base64 alphabets and more) and unusual file layouts with carriers such as PyInstaller and NSIS.
+- Flattened control flow is recognised by its shape, also with jump tables and calculated states. Conditions that never change are proven where the arithmetic allows it.
+- On VAST ETHER's own set of examples (12 builds with three compilers) 330 of 348 cases are found, 123 before. Of 152 ordinary programs none is called obfuscated any more, 30 before.
+
+### Added — MITRE ATT&CK
+- **A matrix of the techniques of a program**, ATT&CK version 20.2, each with how well it is shown: seen in a run, likely, possible, or common in ordinary programs. A click shows what it rests on and leads to the function or the run. Can be saved as a layer for the ATT&CK Navigator.
+- **252 rules instead of 84**, for 198 techniques. They use decoded texts and functions behind hashes from the obfuscation analysis, and look across the functions a function calls.
+- Recorded runs count: what a run has shown stands in the matrix as seen.
+- On 142 ordinary programs 13 notable techniques are left, 198 before.
+
+### Changed — heap analysis
+- **One button.** *Heap Analysis* starts the run itself with everything it needs and shows the result. Nothing has to be switched on before. Where it is not possible, it says why. Ticks show what is there and what is missing, and every normal run records the heap by itself. Debugging sessions do not, because it would slow down stepping; they say so.
+
+### Changed — Gray Crow
+- Panels let the crow through, in a bluish anthracite of a foggy evening, with drifting mist.
+
+### Changed — Claude Code
+- `overview` with `part: attack` gives the ATT&CK matrix with the evidence. The overview separates what a program does from what every program does.
+
+### Fixed
+- *Call Stack crashed* (React error #185).
+- Small number variables in unoptimised programs were read too wide by the decompiler.
+- Jump tables behind loops were not followed, so parts of a function were missing.
+
 ## 1.3.0 — 2026-12-25
 
 ### Added — running programs at once

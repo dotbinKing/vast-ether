@@ -9,7 +9,7 @@
 <p>
   <a href="https://github.com/dotbinKing/vast-ether/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/dotbinKing/vast-ether?include_prereleases&style=for-the-badge&label=release&color=9D7BFF&labelColor=0B0912"/></a>
   <a href="https://github.com/dotbinKing/vast-ether/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/dotbinKing/vast-ether/total?style=for-the-badge&label=downloads&color=B69CFF&labelColor=0B0912"/></a>
-  <img alt="Status: 1.3 stable, free" src="https://img.shields.io/badge/status-1.3%20stable%20%C2%B7%20free-3FB950?style=for-the-badge&labelColor=0B0912"/>
+  <img alt="Status: 1.4 stable, free" src="https://img.shields.io/badge/status-1.4%20stable%20%C2%B7%20free-3FB950?style=for-the-badge&labelColor=0B0912"/>
   <a href="LICENSE"><img alt="License: PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-C9C6DE?style=for-the-badge&labelColor=0B0912"/></a>
 </p>
 
@@ -26,9 +26,9 @@
 </p>
 
 <p>
-  <a href="https://github.com/dotbinKing/vast-ether/releases/download/v1.3.0/VAST-ETHER_1.3.0_x64-setup.exe"><img alt="Download the installer" src="https://img.shields.io/badge/Download-Setup.exe%20(Windows)-9D7BFF?style=for-the-badge&logo=windows&logoColor=white&labelColor=1B1530"/></a>
+  <a href="https://github.com/dotbinKing/vast-ether/releases/download/v1.4.0/VAST-ETHER_1.4.0_x64-setup.exe"><img alt="Download the installer" src="https://img.shields.io/badge/Download-Setup.exe%20(Windows)-9D7BFF?style=for-the-badge&logo=windows&logoColor=white&labelColor=1B1530"/></a>
   &nbsp;
-  <a href="https://github.com/dotbinKing/vast-ether/releases/download/v1.3.0/VAST-ETHER_1.3.0_x64-portable.zip"><img alt="Download the portable build" src="https://img.shields.io/badge/Download-Portable%20.zip-B69CFF?style=for-the-badge&logo=files&logoColor=white&labelColor=1B1530"/></a>
+  <a href="https://github.com/dotbinKing/vast-ether/releases/download/v1.4.0/VAST-ETHER_1.4.0_x64-portable.zip"><img alt="Download the portable build" src="https://img.shields.io/badge/Download-Portable%20.zip-B69CFF?style=for-the-badge&logo=files&logoColor=white&labelColor=1B1530"/></a>
 </p>
 
 <p>
@@ -67,7 +67,34 @@ It runs entirely on your machine: no account, no cloud, no telemetry. The instal
 </tr>
 </table>
 
-## What's new in VAST ETHER 1.3
+## What's new in VAST ETHER 1.4
+
+<img src="assets/screenshots/attack.png" alt="MITRE ATT&amp;CK matrix of a program: techniques seen in a run and techniques in its code" width="100%"/>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Finds three times as many weaknesses** — 686 instead of 226 of 1504 test programs of NIST's Juliet suite, with fewer false reports on their repaired versions (49 instead of 61). New: division by zero, invalid release, leaks, dangling stack pointers, unsafe signal handlers, endless recursion and more.
+
+**Sees through more obfuscation** — seven more techniques: anti-debugging, anti-VM, direct system calls, self-checks, junk code, embedded cryptography, unusual file layouts. Flattened code is recognised by its shape; never-changing conditions are proven. Ordinary programs are left in peace.
+
+</td>
+<td width="50%" valign="top">
+
+**MITRE ATT&CK matrix** — version 20.2, 252 rules. Each technique says how well it is shown: seen in a run, likely, possible, or common in ordinary programs. One click leads to the function or the run; export for the ATT&CK Navigator.
+
+**Heap analysis with one button** — nothing to switch on before. Ticks show what is there and what is missing.
+
+**Gray Crow 1.2** — a foggy evening in bluish anthracite, and panels that let the crow through.
+
+</td>
+</tr>
+</table>
+
+Details: [changelog](CHANGELOG.md), [release notes](docs/releases/v1.4.0.md).
+
+### From version 1.3
 
 <img src="assets/screenshots/workspace.png" alt="Functions on the left with their own search, the code of main in the middle" width="100%"/>
 
@@ -94,7 +121,7 @@ It runs entirely on your machine: no account, no cloud, no telemetry. The instal
 </tr>
 </table>
 
-Details: [changelog](CHANGELOG.md), [release notes](docs/releases/v1.3.0.md).
+Details: [release notes](docs/releases/v1.3.0.md).
 
 ### From version 1.2
 
@@ -127,16 +154,16 @@ Details: [changelog](CHANGELOG.md), [release notes](docs/releases/v1.3.0.md).
 
 | File | For | |
 |---|---|---|
-| [**`VAST-ETHER_1.3.0_x64-setup.exe`**](https://github.com/dotbinKing/vast-ether/releases/download/v1.3.0/VAST-ETHER_1.3.0_x64-setup.exe) | Windows 10/11 x64 | **Installer** — per user, no administrator rights, Start menu, `.vether` file association, optional `vether` CLI on `PATH`, uninstaller |
-| [`VAST-ETHER_1.3.0_x64-portable.zip`](https://github.com/dotbinKing/vast-ether/releases/download/v1.3.0/VAST-ETHER_1.3.0_x64-portable.zip) | Windows 10/11 x64 | **Portable** — unzip anywhere and run `VAST ETHER.exe` |
-| [`SHA256SUMS`](https://github.com/dotbinKing/vast-ether/releases/download/v1.3.0/SHA256SUMS) · [`.sig`](https://github.com/dotbinKing/vast-ether/releases/download/v1.3.0/SHA256SUMS.sig) | — | Checksums of both files, signed with the VAST ETHER publisher key `47769a0b7b49abaf` |
+| [**`VAST-ETHER_1.4.0_x64-setup.exe`**](https://github.com/dotbinKing/vast-ether/releases/download/v1.4.0/VAST-ETHER_1.4.0_x64-setup.exe) | Windows 10/11 x64 | **Installer** — per user, no administrator rights, Start menu, `.vether` file association, optional `vether` CLI on `PATH`, uninstaller |
+| [`VAST-ETHER_1.4.0_x64-portable.zip`](https://github.com/dotbinKing/vast-ether/releases/download/v1.4.0/VAST-ETHER_1.4.0_x64-portable.zip) | Windows 10/11 x64 | **Portable** — unzip anywhere and run `VAST ETHER.exe` |
+| [`SHA256SUMS`](https://github.com/dotbinKing/vast-ether/releases/download/v1.4.0/SHA256SUMS) · [`.sig`](https://github.com/dotbinKing/vast-ether/releases/download/v1.4.0/SHA256SUMS.sig) | — | Checksums of both files, signed with the VAST ETHER publisher key `47769a0b7b49abaf` |
 
 All versions: [**Releases**](https://github.com/dotbinKing/vast-ether/releases). The build bundles the Z3 SMT solver, the program behind the machines (a changed QEMU, GPL 2, with its changes and licences) and the in-guest analysis agent; plugins and optional modules are installed from inside the app. It needs the Microsoft Edge WebView2 Runtime, which Windows 10/11 already include. **Already installed?** Use the *Update* button in *Modules & Plugins* — projects, settings and extensions are kept.
 
 > [!NOTE]
 > The installer is not Authenticode-signed yet (the checksums and every extension are signed with the publisher key), so Windows SmartScreen may warn on first start: **More info → Run anyway**. Verify the download first:
 > ```powershell
-> Get-FileHash .\VAST-ETHER_1.3.0_x64-setup.exe -Algorithm SHA256
+> Get-FileHash .\VAST-ETHER_1.4.0_x64-setup.exe -Algorithm SHA256
 > ```
 > and compare it with `SHA256SUMS`.
 
@@ -158,8 +185,8 @@ All versions: [**Releases**](https://github.com/dotbinKing/vast-ether/releases).
 - **Insights** — set a goal (find the flag, find the vulnerability, understand the malware) and get the next steps with evidence
 
 ### Threat analysis
-- **Capabilities** — 84 rules describe what the code does (injection, persistence, crypto, C2, anti-analysis …) with **MITRE ATT&CK** and **MBC** mapping, matching functions and evidence; add your own rules in TOML
-- **Obfuscation** — detects, explains, notifies and **resolves**: packers, virtualised code, control-flow flattening (original edges recovered, patches offered), encrypted strings (decoded by bounded emulation), API hashing (13 algorithms, names recovered), opaque predicates, anti-disassembly, MBA expressions (simplified), stack strings
+- **Capabilities** — 252 rules describe what the code does (injection, persistence, crypto, C2, anti-analysis …) with a **MITRE ATT&CK** matrix and **MBC** mapping, matching functions and evidence; add your own rules in TOML
+- **Obfuscation** — detects, explains, notifies and **resolves**: packers, virtualised code, control-flow flattening (original edges recovered, patches offered), encrypted strings (decoded by bounded emulation), API hashing (13 algorithms, names recovered), opaque predicates, anti-disassembly, MBA expressions (simplified), stack strings, anti-debugging, anti-VM, direct system calls, self-checks, junk code, embedded ciphers
 - **IOC extractor** — URLs, domains, IPs, e-mail, Tor, registry keys, pipes, hashes, crypto wallets; exports CSV, JSON and **STIX 2.1**
 
 ### Patching
@@ -216,6 +243,8 @@ All versions: [**Releases**](https://github.com/dotbinKing/vast-ether/releases).
 | Obfuscation detected and resolved | Binary Diff of a patched build |
 |:---:|:---:|
 | ![Obfuscation](assets/screenshots/obfuscation.png) | ![Binary Diff](assets/screenshots/diff.png) |
+| **Heap analysis: released twice** | **Gray Crow theme** |
+| ![Heap analysis](assets/screenshots/heap.png) | ![Gray Crow](assets/screenshots/gray-crow.jpg) |
 | **Decompiler with address comments** | **Symbolic Explorer** |
 | ![Pseudocode](assets/screenshots/pseudocode.png) | ![Symbolic Explorer](assets/screenshots/explorer.png) |
 | **Findings with evidence** | **Consent for an isolated run** |
@@ -287,6 +316,7 @@ Found a vulnerability? Please report it privately: [SECURITY.md](SECURITY.md).
 
 | | Release | Scope |
 |:---:|---|---|
+| ✓ | **1.4 — Findings, obfuscation, ATT&CK** | Deeper search for weaknesses, seven more obfuscation techniques, ATT&CK matrix from code and runs, heap analysis with one button |
 | ✓ | **1.3 — Layout, sandbox** | Functions on the left with their own search, every window size, built-in sandbox, set-up in the launcher |
 | ✓ | **1.2 — Machines, tests, Claude** | Own Windows and Linux machines, Input Testing, Function Emulation, analysis across functions, MCP server for Claude Code; kernel research left the project |
 | ✓ | 1.1 | Live debugger for Windows and Linux programs, CPU layout |

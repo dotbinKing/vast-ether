@@ -42,3 +42,9 @@ Key components: `iced-x86` (MIT), `object` (MIT/Apache-2.0), `rusqlite` with bun
 | NSIS installer runtime | zlib/libpng licence | Installer only |
 
 Before a commercial distribution, collect the full licence texts and NOTICE files automatically (for example with `cargo about` and `pnpm licenses`).
+
+## MITRE ATT&CK
+
+`crates/ve-capa/data/attack.tsv` holds the numbers, names, tactics and platforms of MITRE ATT&CK Enterprise 20.2.
+© 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation.
+MITRE ATT&CK and ATT&CK are registered trademarks of The MITRE Corporation. Terms: https://attack.mitre.org/resources/legal-and-branding/terms-of-use/
