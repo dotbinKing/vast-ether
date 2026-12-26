@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.1 — 2026-12-26
+
+### Fixed — themes from extensions
+- **An updated theme appears at once.** After *Update all*, an update, a rollback, switching off or removing, VAST ETHER kept drawing the themes it had read at the start; the new Amber only came after a restart. The active theme is now drawn anew, in every window. If its package is switched off, the base theme takes over and the choice is kept.
+- An update of an active extension no longer says that it is switched off.
+
+### Changed — catalog
+- *Get extensions* lists the themes in a package by name, and the search finds them: "Amber" was hidden in the "Neon theme pack". The package is called *Amber and Neon Noir (themes)* now.
+
 ## 1.5.0 — 2026-12-26
 
 ### Added — Windows and Linux programs, on every system
