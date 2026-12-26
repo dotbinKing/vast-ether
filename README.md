@@ -26,9 +26,9 @@
 </p>
 
 <p>
-  <a href="https://github.com/dotbinKing/vast-ether/releases/download/v1.5.1/VAST-ETHER_1.5.1_x64-setup.exe"><img alt="Download the installer" src="https://img.shields.io/badge/Download-Setup.exe%20(Windows)-9D7BFF?style=for-the-badge&logo=windows&logoColor=white&labelColor=1B1530"/></a>
+  <a href="https://github.com/dotbinKing/vast-ether/releases/download/v1.5.2/VAST-ETHER_1.5.2_x64-setup.exe"><img alt="Download the installer" src="https://img.shields.io/badge/Download-Setup.exe%20(Windows)-9D7BFF?style=for-the-badge&logo=windows&logoColor=white&labelColor=1B1530"/></a>
   &nbsp;
-  <a href="https://github.com/dotbinKing/vast-ether/releases/download/v1.5.1/VAST-ETHER_1.5.1_x64-portable.zip"><img alt="Download the portable build" src="https://img.shields.io/badge/Download-Portable%20.zip-B69CFF?style=for-the-badge&logo=files&logoColor=white&labelColor=1B1530"/></a>
+  <a href="https://github.com/dotbinKing/vast-ether/releases/download/v1.5.2/VAST-ETHER_1.5.2_x64-portable.zip"><img alt="Download the portable build" src="https://img.shields.io/badge/Download-Portable%20.zip-B69CFF?style=for-the-badge&logo=files&logoColor=white&labelColor=1B1530"/></a>
 </p>
 
 <p>
@@ -96,7 +96,7 @@ It runs entirely on your machine: no account, no cloud, no telemetry. The instal
 </tr>
 </table>
 
-Details: [changelog](CHANGELOG.md), [release notes](docs/releases/v1.5.1.md).
+Details: [changelog](CHANGELOG.md), [release notes](docs/releases/v1.5.2.md).
 
 <img src="assets/screenshots/claude.png" alt="The panel Claude: every call with time, kind and place" width="100%"/>
 
@@ -187,16 +187,16 @@ Details: [release notes](docs/releases/v1.3.0.md).
 
 | File | For | |
 |---|---|---|
-| [**`VAST-ETHER_1.5.1_x64-setup.exe`**](https://github.com/dotbinKing/vast-ether/releases/download/v1.5.1/VAST-ETHER_1.5.1_x64-setup.exe) | Windows 10/11 x64 | **Installer** — per user, no administrator rights, Start menu, `.vether` file association, optional `vether` CLI on `PATH`, uninstaller |
-| [`VAST-ETHER_1.5.1_x64-portable.zip`](https://github.com/dotbinKing/vast-ether/releases/download/v1.5.1/VAST-ETHER_1.5.1_x64-portable.zip) | Windows 10/11 x64 | **Portable** — unzip anywhere and run `VAST ETHER.exe` |
-| [`SHA256SUMS`](https://github.com/dotbinKing/vast-ether/releases/download/v1.5.1/SHA256SUMS) · [`.sig`](https://github.com/dotbinKing/vast-ether/releases/download/v1.5.1/SHA256SUMS.sig) | — | Checksums of both files, signed with the VAST ETHER publisher key `47769a0b7b49abaf` |
+| [**`VAST-ETHER_1.5.2_x64-setup.exe`**](https://github.com/dotbinKing/vast-ether/releases/download/v1.5.2/VAST-ETHER_1.5.2_x64-setup.exe) | Windows 10/11 x64 | **Installer** — per user, no administrator rights, Start menu, `.vether` file association, optional `vether` CLI on `PATH`, uninstaller |
+| [`VAST-ETHER_1.5.2_x64-portable.zip`](https://github.com/dotbinKing/vast-ether/releases/download/v1.5.2/VAST-ETHER_1.5.2_x64-portable.zip) | Windows 10/11 x64 | **Portable** — unzip anywhere and run `VAST ETHER.exe` |
+| [`SHA256SUMS`](https://github.com/dotbinKing/vast-ether/releases/download/v1.5.2/SHA256SUMS) · [`.sig`](https://github.com/dotbinKing/vast-ether/releases/download/v1.5.2/SHA256SUMS.sig) | — | Checksums of both files, signed with the VAST ETHER publisher key `47769a0b7b49abaf` |
 
 All versions: [**Releases**](https://github.com/dotbinKing/vast-ether/releases). The build bundles the Z3 SMT solver, the program behind the machines (a changed QEMU, GPL 2, with its changes and licences) and the in-guest analysis agent; plugins and optional modules are installed from inside the app. It needs the Microsoft Edge WebView2 Runtime, which Windows 10/11 already include. **Already installed?** Use the *Update* button in *Modules & Plugins* — projects, settings and extensions are kept.
 
 > [!NOTE]
 > The installer is not Authenticode-signed yet (the checksums and every extension are signed with the publisher key), so Windows SmartScreen may warn on first start: **More info → Run anyway**. Verify the download first:
 > ```powershell
-> Get-FileHash .\VAST-ETHER_1.5.1_x64-setup.exe -Algorithm SHA256
+> Get-FileHash .\VAST-ETHER_1.5.2_x64-setup.exe -Algorithm SHA256
 > ```
 > and compare it with `SHA256SUMS`.
 

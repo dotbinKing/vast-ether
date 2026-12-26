@@ -277,6 +277,7 @@ The **Session Launcher** runs a sample only in an isolated provider, after a con
 - *Remove* deletes the files again.
 
 The other cards are software of the system or of other makers, one card per technology:
+An installation that lacks files is not started: its card names the program and the missing files. VAST ETHER's own machines do not need any of them.
 
 | Family | Backends | Boundary |
 |---|---|---|

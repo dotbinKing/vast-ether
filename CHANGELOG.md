@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.2 — 2026-12-26
+
+### Fixed — looking for environments
+- **No more Windows message boxes about missing files.** *SDL2.dll*, *SDL2_image.dll*, *brlapi-0.8.dll*, *libcacard-0.dll* and the like belonged to a separately installed, incomplete QEMU that VAST ETHER started to ask for its version. An installation that lacks files is not started any more; its card names the program and the files. Whatever else VAST ETHER starts reports a missing library to VAST ETHER instead of opening a window.
+- If there are several installations of QEMU, a complete one is taken.
+- Docker Desktop's own WSL distribution is not offered as an environment any more, also when an earlier version had chosen it. Combinations whose outer part is not there are not listed one by one.
+
+VAST ETHER's own Windows and Linux machines never needed that QEMU; they bring their own.
+
 ## 1.5.1 — 2026-12-26
 
 ### Fixed — themes from extensions

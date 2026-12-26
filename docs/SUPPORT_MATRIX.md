@@ -1,4 +1,4 @@
-# Support matrix (1.5.1)
+# Support matrix (1.5.2)
 
 | Area | Supported | Notes |
 |---|---|---|
