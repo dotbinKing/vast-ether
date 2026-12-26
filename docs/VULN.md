@@ -84,13 +84,15 @@ Besides memory errors, integer errors, format strings and uninitialised values i
 
 **Measured** with `examples/scan`:
 
-| | 1.3.0 | 1.4.0 |
+| | 1.4.0 | 1.5.0 |
 |---|---|---|
-| Juliet C (NIST), 1504 tests, found | 226 (15 %) | 686 (46 %) |
-| reports on the repaired variants of the same tests | 61 | 49 |
-| 20 mature Linux and Windows programs, findings with confidence ≥ 0.5 | 376 | 428 |
+| Juliet C (NIST), 1504 tests, found with confidence ≥ 0.5 (shown in the list) | 665 (44 %) | 770 (51 %) |
+| the same with hints (≥ 0.3) | 721 (48 %) | 878 (58 %) |
+| reports on the repaired variants, ≥ 0.5 | 43 | 56, most of them true statements about something else than the test is about |
+| 20 mature Linux and Windows programs, findings ≥ 0.5 (used while tuning) | 428 | 43 |
+| 40 other programs, never looked at before | 761 | 72 |
 
-The last row counts what a user has to look at, nearly all of it harmless; it grew because more code is reached. Not found yet: many cases with wide characters on Windows, overflows behind `rand`, leaks through globals, floating-point errors. `tests/deep.rs` holds one small function per kind and the repaired program, which must stay clean.
+Some tests were assigned to the wrong kind of weakness in the figures of 1.4.0; both columns use the corrected assignment. A place where a program that never checks its memory leaves the check out counts as found when it is listed in the one finding for all of them. Not found yet: arithmetic that wraps without reaching memory, truncated numbers, loops whose end comes from outside, leaks through globals, floating-point errors. `tests/deep.rs` holds one small function per kind and the repaired program, which must stay clean.
 
 ## Crash and sanitizer triage (`triage`)
 

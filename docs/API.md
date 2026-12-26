@@ -226,6 +226,8 @@ Tests run only in VAST ETHER's own machines, without a network. `input` is `{via
 | `claude.connect` | `{allow, enter?}` → status with `problem`: let `vether mcp` work in this window, and enter the plugin in Claude Code |
 | `claude.calls` | `{since}` → `{rev, running, calls: [{id, tool, title, kind, about, args, at, end, steps, …}]}`: what Claude did since `rev` |
 | `claude.note` | used by `vether mcp` itself |
+| `claude.window` | `{action: state\|panels\|show\|go\|read\|commands\|run\|press\|fill\|theme\|say, panel?, what?, text?, binary_id?, address?}` → what the open window answers: used by the tool `window`. The window fetches it with `claude.calls` (`asks`) and refuses dialogs, settings, plugins, policy, isolation and publishing |
+| `claude.answer` | `{id, bad?, result}`: used by the window |
 
 ## Research (`research.*`, M4)
 

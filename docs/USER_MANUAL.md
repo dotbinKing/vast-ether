@@ -208,7 +208,7 @@ How the ranking works:
 
 *Capabilities* (shield icon) describes behaviour in plain terms — "inject code via a remote thread", "persist via a Run registry key", "encrypt data with AES" — and maps it to **MITRE ATT&CK** and the **Malware Behavior Catalog (MBC)**. It is the built-in module `ve.analysis.capabilities`.
 
-- 252 built-in rules cover anti-analysis, collection, communication, cryptography, process injection, file system, persistence (Windows and Linux), registry, discovery, credentials, privilege escalation, containers and cloud, impact and run-time linking. They also use what the obfuscation analysis has found: decoded texts and functions behind hashes count like visible ones.
+- 404 built-in rules cover anti-analysis, collection, communication, cryptography, process injection, file system, persistence (Windows and Linux), registry, discovery, credentials, privilege escalation, containers and cloud, impact and run-time linking. They also use what the obfuscation analysis has found: decoded texts and functions behind hashes count like visible ones.
 - Each capability lists the functions where it matched and the **evidence** (the APIs, strings, constants or code characteristics that satisfied the rule). Click a function to open it.
 - What ordinary programs do as well (start a program, delete a file, load a library) is marked and comes last.
 
@@ -256,7 +256,7 @@ The **Session Launcher** runs a sample only in an isolated provider, after a con
 1. its own **Windows machine** or **Linux machine**, if it is set up. If not, the launcher has the button for it: one download, once.
 2. for Windows programs otherwise the **built-in sandbox**: nothing to download or set up, starts at once.
 
-**Built-in sandbox.** The program runs on this computer's Windows, closed off by Windows itself (AppContainer, the technique browsers use for their tabs). It cannot open your files, other programs or the network, works in a folder of its own and is deleted with everything it made. It shares the Windows kernel with your computer, so use the Windows machine for malware. Some programs do not get along with so few rights; they run in the Windows machine.
+**Built-in sandbox.** The program runs on this computer's Windows, closed off by Windows itself (AppContainer, the technique browsers use for their tabs). It cannot open your files, other programs or the network, works in a folder of its own and is deleted with everything it made. It shares the Windows kernel with your computer, so use the Windows machine for malware. Some programs do not get along with so few rights (they cannot open the device `NUL`, for example); they run in the Windows machine. Before the sandbox is offered, VAST ETHER lets a small program run through it completely: start, output, end.
 
 **Network.** *Off*: the program reaches nothing; this is checked from inside before it starts. *Internet*: it uses your normal connection, but cannot reach this computer's own services from the sandbox. VAST ETHER's own machine has a network only when it runs in VirtualBox.
 
@@ -264,7 +264,9 @@ The **Session Launcher** runs a sample only in an isolated provider, after a con
 
 ### Isolation backends
 
-*Settings → Isolation…* or *Manage backends* in the launcher opens **Isolation Backends**.:
+**Both kinds of programs, on every system.** *Where programs run on this computer* (at the top of *Isolation Backends*, and in the *Session Launcher* even before a file is open) has one list for Windows programs and one for Linux programs: virtual machines, containers and sandboxes that are ready, those that are missing, and the button that sets each of them up. With a Windows program open, the launcher still shows the environments for Linux programs below its own choice, and the other way round.
+
+*Settings → Isolation…* or *Manage backends* in the launcher opens **Isolation Backends**.
 
 **VAST ETHER's own machines.** *Isolation Backends* starts with two cards: **Windows machine** and **Linux machine**. Press *Set up* once. VAST ETHER fetches the official files (Windows from Microsoft, Linux from Ubuntu) and builds a small machine from them; no other program, no licence key, no account and no administrator rights are needed. Afterwards every run starts a fresh machine in seconds and throws it away at the end.
 
@@ -283,7 +285,7 @@ The other cards are software of the system or of other makers, one card per tech
 | Sandbox | bubblewrap | namespaces and a read-only system (Linux) |
 | Subsystem | WSL2 | shared lightweight VM (Windows) |
 
-**Windows programs (PE): Windows Sandbox.** On Windows 10/11 Pro, Enterprise and Education, **Windows Sandbox** runs Windows programs with nothing to set up: no image, no snapshot, no VM to configure. Switch it on once with *Switch on Windows Sandbox…* (the elevated `Enable-WindowsOptionalFeature … Containers-DisposableClientVM`, then restart Windows). Every run then starts a fresh, disposable Windows with its own kernel and throws it away afterwards. Inside, the program sees no network (unless the run allows it), no vGPU, no clipboard and nothing of this computer except the agent (mapped read-only) and one empty folder that carries the agent channel. Only one Windows Sandbox can be open at a time; close an open one before a run. The card *Your programs run in* at the top says which backend runs Windows and which runs Linux programs on this computer, and offers the next step when one is missing.
+**Windows programs (PE): Windows Sandbox.** On Windows 10/11 Pro, Enterprise and Education, **Windows Sandbox** runs Windows programs with nothing to set up: no image, no snapshot, no VM to configure. Switch it on once with *Switch on Windows Sandbox…* (the elevated `Enable-WindowsOptionalFeature … Containers-DisposableClientVM`, then restart Windows). Every run then starts a fresh, disposable Windows with its own kernel and throws it away afterwards. Inside, the program sees no network (unless the run allows it), no vGPU, no clipboard and nothing of this computer except the agent (mapped read-only) and one empty folder that carries the agent channel. Only one Windows Sandbox can be open at a time; close an open one before a run. 
 
 Each card shows whether the software was found (with its version), what it is good for, and a switch:
 - **Switched off:** the backend is not checked and not offered anywhere.
@@ -533,7 +535,9 @@ A plugin that fails three times in a row is switched off automatically. To write
 *Settings → Claude Code* lets Claude Code work with VAST ETHER: read code, follow values, start runs and tests in the isolated machines, debug, comment and record findings. The plugin comes with VAST ETHER (`vether mcp`, more than 50 tools).
 
 - *Allow and connect* enters the plugin in Claude Code, if it is installed; otherwise the panel shows the two commands. Restart Claude Code afterwards.
-- While VAST ETHER is open, Claude works in this window, in the same project. What it does is listed under *Analysis Jobs* (click the status bar while it works). While it is closed, `vether mcp` works by itself.
+- While VAST ETHER is open, Claude works in this window, in the same project. **One click shows what it does:** *Claude* in the status bar or in the bar on the left opens the panel with every call as it happens: the tool, what was asked, the steps, the answer, how long it took, and *Show* for the place it was about. *Go along with Claude* moves the code windows to what it looks at; *Lock Claude out* ends its access at once.
+- Claude can use the window as you do (tool `window`): bring a function or panel in front of you, read any panel, run commands of the palette, press buttons, fill fields, leave you a message. Dialogs, Settings, plugins, isolation, policy and publishing it can only read: there you press.
+- While it is closed, `vether mcp` works by itself.
 - Claude cannot install software, trust plugins, change settings or delete projects; that stays with you. Programs start only in isolation, never on this computer itself.
 - Switch it off at any time; the connection is local (127.0.0.1) and needs a key that changes with every start.
 
